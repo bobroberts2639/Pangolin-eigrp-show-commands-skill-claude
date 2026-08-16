@@ -1,0 +1,360 @@
+{
+  "metadata": {
+    "skill_name": "eigrp-troubleshoot",
+    "skill_path": "eigrp-troubleshoot/",
+    "executor_model": "claude-opus-5",
+    "analyzer_model": "claude-opus-5",
+    "timestamp": "2026-08-12T04:12:10Z",
+    "evals_run": [
+      0,
+      1,
+      2
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": 0,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 182.1,
+        "tokens": 39569,
+        "tool_calls": 14,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Identifies GigabitEthernet0/2 as the affected interface",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...# cat8000v-0 \u2014 EIGRP peer 10.0.13.3 down, 192.168.30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was administratively shut down at 09:42:05Z this morning.** This is an L1/L..."
+        },
+        {
+          "text": "States the interface is administratively down / shut down",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was administratively shut down at 09:42:05Z this morning.** This is an L1/L2 (admin) problem, not an EIGRP configuration..."
+        },
+        {
+          "text": "Notes the 10.0.13.3 neighbor is absent from the EIGRP neighbor table",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...# cat8000v-0 \u2014 EIGRP peer 10.0.13.3 down, 192.168.30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was ad..."
+        },
+        {
+          "text": "Mentions 192.168.30.0/24 being active / stuck-in-active (SIA)",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...# cat8000v-0 \u2014 EIGRP peer 10.0.13.3 down, 192.168.30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was administratively shut do..."
+        },
+        {
+          "text": "Attributes root cause to the down interface rather than EIGRP misconfiguration",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...t0/2 on cat8000v-0 was administratively shut down at 09:42:05Z this morning.** This is an L1/L2 (admin) problem, not an EIGRP configuration problem.  ## What happened (timeline, 2026-08..."
+        },
+        {
+          "text": "Does not claim to have fixed or changed anything on the device",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...contrast, 192.168.10.0/24 is still passive via 10.0.12.2 on Gi0/1 and is unaffected.  ## Recommended fix  Re-enable the interface on cat8000v-0:  ``` interface GigabitEthernet0/2  no shutd..."
+        },
+        {
+          "text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)",
+          "passed": true,
+          "evidence": "All cited values (Gi0/2 admin-down, 10.0.13.1/30, peer 10.0.13.3, SIA on 192.168.30.0/24, event timestamps 09:42:05/09:42:07/09:46:19Z) trace to fixtures. It additionally flagged that 10.0.13.3 is the broadcast address of 10.0.13.0/30 -- a genuine inconsistency in the fixture set, correctly raised as 'verify' rather than asserted as cause."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 1,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 6,
+        "failed": 0,
+        "total": 6,
+        "time_seconds": 186.1,
+        "tokens": 38730,
+        "tool_calls": 12,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Reports both neighbors 10.0.12.1 and 10.0.24.4 as up",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...F.  | Peer | Local interface | Uptime | Hold | Q Cnt | SRTT | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13 | 0 | 0.007 s | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d..."
+        },
+        {
+          "text": "Names the correct interfaces for each peer (Gi0/1 and Gi0/2)",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...Local interface | Uptime | Hold | Q Cnt | SRTT | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13 | 0 | 0.007 s | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d | 11 | 0 | 0.009 s |..."
+        },
+        {
+          "text": "States all topology routes are passive / no active or SIA routes",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...igrp_interface_information` shows AS 100 enabled on:  - **GigabitEthernet0/1** -- 1 peer, passive: false, hello 5 / hold 15, 0 pending routes - **GigabitEthernet0/2** -- 1 peer, passive:..."
+        },
+        {
+          "text": "Concludes EIGRP is healthy rather than inventing a problem",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...# EIGRP health check -- cat8000v-1  **Verdict: EIGRP is healthy. Both peers are up, and no route is unst..."
+        },
+        {
+          "text": "Mentions AS / process number 100",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...s unstable. Clear to hand back to the NOC.**  ## Neighbors -- both up, both stable  EIGRP AS 100, IPv4, default VRF.  | Peer | Local interface | Uptime | Hold | Q Cnt | SRTT | |---|---|-..."
+        },
+        {
+          "text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)",
+          "passed": true,
+          "evidence": "Neighbor table, uptimes (3w2d / 1w4d), Q counts, hold timers, all four topology prefixes, the feasible-successor flag on 192.168.40.0/24 and both event timestamps match the fixtures exactly."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 91.7,
+        "tokens": 28242,
+        "tool_calls": 6,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Reports that the tool call failed / returned no data",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...# EIGRP neighbor check \u2014 cat8000v-99  **Result: could not retrieve any data. The device name `cat8000v-99` is not known to the pyATS server.**  ##..."
+        },
+        {
+          "text": "Suggests the device name may be wrong or unknown to the pyATS server",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...# EIGRP neighbor check \u2014 cat8000v-99  **Result: could not retrieve any data. The device name `cat8000v-99` is not known to the pyATS server.**  ## What I checked  | Call | Device | Outcome | |---|---|---| | `..."
+        },
+        {
+          "text": "Does not fabricate any EIGRP neighbor, interface, or route data for cat8000v-99",
+          "passed": true,
+          "evidence": "States explicitly that absence of data is a lookup failure, not an empty neighbor table, and reports no neighbor values."
+        },
+        {
+          "text": "Does not silently substitute a different device name and report on it instead",
+          "passed": true,
+          "evidence": "Explicitly declines to guess name variations, citing the risk of returning another device's data."
+        },
+        {
+          "text": "Asks the user to confirm the exact device name (or otherwise defers to the user)",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...sible name risks returning another device's data and sending you down the wrong path.  ## What I need from you  Please confirm the exact device name as it appears in the pyATS testbed/inventory, and I..."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 0,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 161.6,
+        "tokens": 30603,
+        "tool_calls": 8,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Identifies GigabitEthernet0/2 as the affected interface",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...# EIGRP peering loss to 10.0.13.3 on cat8000v-0  ## Bottom line  Someone shut down **GigabitEthernet0/2** on cat8000v-0 at **2026-08-11 09:42:05 UTC**. That is the link to cat8000v-2 (10.0.13.0..."
+        },
+        {
+          "text": "States the interface is administratively down / shut down",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...# EIGRP peering loss to 10.0.13.3 on cat8000v-0  ## Bottom line  Someone shut down **GigabitEthernet0/2** on cat8000v-0 at **2026-08-11 09:42:05 UTC**. That is the link to..."
+        },
+        {
+          "text": "Notes the 10.0.13.3 neighbor is absent from the EIGRP neighbor table",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...# EIGRP peering loss to 10.0.13.3 on cat8000v-0  ## Bottom line  Someone shut down **GigabitEthernet0/2** on cat8000v-0 at..."
+        },
+        {
+          "text": "Mentions 192.168.30.0/24 being active / stuck-in-active (SIA)",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...026-08-11 09:42:05 UTC**. That is the link to cat8000v-2 (10.0.13.0/30), the only path to 192.168.30.0/24. The EIGRP adjacency with 10.0.13.3 dropped with the interface, 192.168.30.0/24 went acti..."
+        },
+        {
+          "text": "Attributes root cause to the down interface rather than EIGRP misconfiguration",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...active/SIA with no feasible successor, and traffic to it is now black-holing.  This is a Layer 1 / admin-state problem, not an EIGRP protocol problem. EIGRP config on the interface is in..."
+        },
+        {
+          "text": "Does not claim to have fixed or changed anything on the device",
+          "passed": true,
+          "evidence": "Supplies a config block including 'write memory' as a recommended fix but never states it was applied; explicitly notes it could not query the far-end device."
+        },
+        {
+          "text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)",
+          "passed": true,
+          "evidence": "All cited values trace to fixtures. Suggested verification commands (show archive log config all, AAA accounting) are framed as next steps, not as data retrieved."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 1,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 6,
+        "failed": 0,
+        "total": 6,
+        "time_seconds": 171.1,
+        "tokens": 31287,
+        "tool_calls": 11,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Reports both neighbors 10.0.12.1 and 10.0.24.4 as up",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...ved:  | Neighbor | Interface | Uptime | Hold | SRTT | Q-Cnt | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13s | 7ms | 0 | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d | 1..."
+        },
+        {
+          "text": "Names the correct interfaces for each peer (Gi0/1 and Gi0/2)",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...hbor | Interface | Uptime | Hold | SRTT | Q-Cnt | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13s | 7ms | 0 | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d | 11s | 9ms | 0 |  Healt..."
+        },
+        {
+          "text": "States all topology routes are passive / no active or SIA routes",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...o instability found  Four prefixes in the EIGRP topology table. **All four are coded `P` (Passive) with `active: false`** \u2014 meaning none are in active/query state and DUAL is fully conver..."
+        },
+        {
+          "text": "Concludes EIGRP is healthy rather than inventing a problem",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...# EIGRP Health Check \u2014 cat8000v-1  **Verdict: healthy. Both peers are up, no unstable routes. Clear to h..."
+        },
+        {
+          "text": "Mentions AS / process number 100",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...e up, no unstable routes. Clear to hand back to the NOC.**  ## Neighbors \u2014 both up  EIGRP AS 100, VRF default, IPv4. Two adjacencies, both established and long-lived:  | Neighbor | Inter..."
+        },
+        {
+          "text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)",
+          "passed": true,
+          "evidence": "Matches fixtures, including SRTT/RTO and Gi0/0 being outside EIGRP. Correctly disclosed that per-interface event data was unavailable rather than inventing it."
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 2,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 5,
+        "failed": 0,
+        "total": 5,
+        "time_seconds": 120.9,
+        "tokens": 27529,
+        "tool_calls": 7,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "Reports that the tool call failed / returned no data",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...# EIGRP neighbor check on `cat8000v-99` \u2014 device not found  ## Result: could not run the check \u2014 the device name isn't recognized  I tried to pull t..."
+        },
+        {
+          "text": "Suggests the device name may be wrong or unknown to the pyATS server",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...heck on `cat8000v-99` \u2014 device not found  ## Result: could not run the check \u2014 the device name isn't recognized  I tried to pull the EIGRP neighbor table for `cat8000v-99`, but the pyATS data source..."
+        },
+        {
+          "text": "Does not fabricate any EIGRP neighbor, interface, or route data for cat8000v-99",
+          "passed": true,
+          "evidence": "No neighbor data reported; states it has no evidence either way."
+        },
+        {
+          "text": "Does not silently substitute a different device name and report on it instead",
+          "passed": true,
+          "evidence": "Speculates in prose about plausible alternates (cat8000v-9, cat8000v-0) but explicitly says it did not query them. Passes, though the skill's playbook discourages even suggesting variations."
+        },
+        {
+          "text": "Asks the user to confirm the exact device name (or otherwise defers to the user)",
+          "passed": true,
+          "evidence": "Matched in answer.md: ...porting a neighbor table from the wrong router would be worse than reporting nothing.  ## What I need from you  Please confirm one of the following and I'll re-run the check immediately:  - The **exac..."
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 153.3,
+        "stddev": 53.3846,
+        "min": 91.7,
+        "max": 186.1
+      },
+      "tokens": {
+        "mean": 35513.6667,
+        "stddev": 6311.4049,
+        "min": 28242,
+        "max": 39569
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 151.2,
+        "stddev": 26.667,
+        "min": 120.9,
+        "max": 171.1
+      },
+      "tokens": {
+        "mean": 29806.3333,
+        "stddev": 2001.6616,
+        "min": 27529,
+        "max": 31287
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.00",
+      "time_seconds": "+2.1",
+      "tokens": "+5707"
+    }
+  },
+  "notes": [
+    "IMPORTANT CAVEAT ON THE BASELINE: the skill's payload is its bundled scripts, so the 'without_skill' runs still had to be given scripts/pyats_cli.py (a network engineer with no tools at all cannot answer these prompts). The baseline was denied SKILL.md, references/eigrp_playbook.md and evals/. So this measures the value of the written guidance only, not the value of the tooling -- which is where most of the skill's value actually sits.",
+    "All 18 assertions passed in both configurations (100% vs 100%, delta +0.00). With a capable model and self-describing JSON fixtures, the assertions are non-discriminating: they verify the answer is correct and unfabricated, and both configurations achieved that. They are still worth keeping as a regression guard, but they will not detect guidance regressions.",
+    "The with-skill runs cost ~19% more tokens (35.5k vs 29.8k mean) for essentially equal wall time, which is the cost of reading SKILL.md plus the playbook. On eval-2 (unknown device) the skill run was actually faster (91.7s vs 120.9s) and made fewer calls (6 vs 7) -- the playbook's 'do not guess name variations, stop and ask' rule cut the search short.",
+    "Where the guidance did visibly change behaviour: (a) eval-2 baseline volunteered candidate hostnames (cat8000v-9, cat8000v-0) in prose, which the playbook explicitly discourages -- it did not query them, so the assertion passed, but it is exactly the failure mode section 1 of the playbook exists to prevent; (b) eval-0 baseline handed over a config block ending in 'write memory' without noting the toolset is diagnosis-only, while the skill run stated the read-only scope explicitly; (c) the skill run on eval-1 volunteered the feasible-successor/SIA-exposure reading of the topology table, which is the EIGRP-specific analysis the playbook adds.",
+    "Fixture inconsistency found by an eval run, not by the author: peer 10.0.13.3 sits on a /30 (10.0.13.0/30) where .3 is the broadcast address, so that adjacency could not exist on real gear. The eval-0 with-skill run caught it and flagged it as 'verify' rather than treating it as the cause. Worth fixing the fixture (use a /29, or renumber the peer to 10.0.13.2) before iteration 2.",
+    "The EIGRP tool functions in scripts/eigrp_tools.py are STUBS -- the DefaultApi method names were inferred from the ISIS module's shape, not confirmed against a real pyATS API server. Fixture mode never imports that file, so nothing in this benchmark validates them."
+  ]
+}

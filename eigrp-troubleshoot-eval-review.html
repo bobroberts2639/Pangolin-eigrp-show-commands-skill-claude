@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eval Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #faf9f5;
+      --surface: #ffffff;
+      --border: #e8e6dc;
+      --text: #141413;
+      --text-muted: #b0aea5;
+      --accent: #d97757;
+      --accent-hover: #c4613f;
+      --green: #788c5d;
+      --green-bg: #eef2e8;
+      --red: #c44;
+      --red-bg: #fceaea;
+      --header-bg: #141413;
+      --header-text: #faf9f5;
+      --radius: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---- Header ---- */
+    .header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .header h1 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .header .instructions {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-top: 0.25rem;
+    }
+    .header .progress {
+      font-size: 0.875rem;
+      opacity: 0.8;
+      text-align: right;
+    }
+
+    /* ---- Main content ---- */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* ---- Sections ---- */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      flex-shrink: 0;
+    }
+    .section-header {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .section-body {
+      padding: 1rem;
+    }
+
+    /* ---- Config badge ---- */
+    .config-badge {
+      display: inline-block;
+      padding: 0.2rem 0.625rem;
+      border-radius: 9999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-left: 0.75rem;
+      vertical-align: middle;
+    }
+    .config-badge.config-primary {
+      background: rgba(33, 150, 243, 0.12);
+      color: #1976d2;
+    }
+    .config-badge.config-baseline {
+      background: rgba(255, 193, 7, 0.15);
+      color: #f57f17;
+    }
+
+    /* ---- Prompt ---- */
+    .prompt-text {
+      white-space: pre-wrap;
+      font-size: 0.9375rem;
+      line-height: 1.6;
+    }
+
+    /* ---- Outputs ---- */
+    .output-file {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .output-file + .output-file {
+      margin-top: 1rem;
+    }
+    .output-file-header {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .output-file-header .dl-btn {
+      font-size: 0.7rem;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+    .output-file-header .dl-btn:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+    .output-file-content {
+      padding: 0.75rem;
+      overflow-x: auto;
+    }
+    .output-file-content pre {
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: 'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    .output-file-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+    .output-file-content iframe {
+      width: 100%;
+      height: 600px;
+      border: none;
+    }
+    .output-file-content table {
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      width: 100%;
+    }
+    .output-file-content table td,
+    .output-file-content table th {
+      border: 1px solid var(--border);
+      padding: 0.375rem 0.5rem;
+      text-align: left;
+    }
+    .output-file-content table th {
+      background: var(--bg);
+      font-weight: 600;
+    }
+    .output-file-content .download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+    .output-file-content .download-link:hover {
+      background: var(--border);
+    }
+    .empty-state {
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    /* ---- Feedback ---- */
+    .prev-feedback {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.625rem 0.75rem;
+      margin-top: 0.75rem;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .prev-feedback-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.25rem;
+      color: var(--text-muted);
+    }
+    .feedback-textarea {
+      width: 100%;
+      min-height: 100px;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      resize: vertical;
+      color: var(--text);
+    }
+    .feedback-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .feedback-status {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      min-height: 1.1em;
+    }
+
+    /* ---- Grades (collapsible) ---- */
+    .grades-toggle {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .grades-toggle:hover {
+      color: var(--accent);
+    }
+    .grades-toggle .arrow {
+      margin-right: 0.5rem;
+      transition: transform 0.15s;
+      font-size: 0.75rem;
+    }
+    .grades-toggle .arrow.open {
+      transform: rotate(90deg);
+    }
+    .grades-content {
+      display: none;
+      margin-top: 0.75rem;
+    }
+    .grades-content.open {
+      display: block;
+    }
+    .grades-summary {
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .grade-badge {
+      display: inline-block;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .grade-pass { background: var(--green-bg); color: var(--green); }
+    .grade-fail { background: var(--red-bg); color: var(--red); }
+    .assertion-list {
+      list-style: none;
+    }
+    .assertion-item {
+      padding: 0.625rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8125rem;
+    }
+    .assertion-item:last-child { border-bottom: none; }
+    .assertion-status {
+      font-weight: 600;
+      margin-right: 0.5rem;
+    }
+    .assertion-status.pass { color: var(--green); }
+    .assertion-status.fail { color: var(--red); }
+    .assertion-evidence {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
+      padding-left: 1.5rem;
+    }
+
+    /* ---- View tabs ---- */
+    .view-tabs {
+      display: flex;
+      gap: 0;
+      padding: 0 2rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .view-tab {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.625rem 1.25rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .view-tab:hover { color: var(--text); }
+    .view-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+
+    /* ---- Benchmark view ---- */
+    .benchmark-view {
+      padding: 1.5rem 2rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .benchmark-table {
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.8125rem;
+      width: 100%;
+      margin-bottom: 1.5rem;
+    }
+    .benchmark-table th, .benchmark-table td {
+      padding: 0.625rem 0.75rem;
+      text-align: left;
+      border: 1px solid var(--border);
+    }
+    .benchmark-table th {
+      font-family: 'Poppins', sans-serif;
+      background: var(--header-bg);
+      color: var(--header-text);
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .benchmark-table tr:hover { background: var(--bg); }
+    .benchmark-table tr.benchmark-row-with { background: rgba(33, 150, 243, 0.06); }
+    .benchmark-table tr.benchmark-row-without { background: rgba(255, 193, 7, 0.06); }
+    .benchmark-table tr.benchmark-row-with:hover { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-without:hover { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-table tr.benchmark-row-avg { font-weight: 600; border-top: 2px solid var(--border); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-with { background: rgba(33, 150, 243, 0.12); }
+    .benchmark-table tr.benchmark-row-avg.benchmark-row-without { background: rgba(255, 193, 7, 0.12); }
+    .benchmark-delta-positive { color: var(--green); font-weight: 600; }
+    .benchmark-delta-negative { color: var(--red); font-weight: 600; }
+    .benchmark-notes {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+    .benchmark-notes h3 {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+    }
+    .benchmark-notes ul {
+      list-style: disc;
+      padding-left: 1.25rem;
+    }
+    .benchmark-notes li {
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      margin-bottom: 0.375rem;
+    }
+    .benchmark-empty {
+      color: var(--text-muted);
+      font-style: italic;
+      text-align: center;
+      padding: 3rem;
+    }
+
+    /* ---- Navigation ---- */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 2rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .done-btn {
+      font-family: 'Poppins', sans-serif;
+      padding: 0.5rem 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .done-btn:hover {
+      background: var(--bg);
+      border-color: var(--text-muted);
+    }
+    .done-btn.ready {
+      border: none;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+    .done-btn.ready:hover {
+      background: var(--accent-hover);
+    }
+    /* ---- Done overlay ---- */
+    .done-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .done-overlay.visible {
+      display: flex;
+    }
+    .done-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 2rem 3rem;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 500px;
+    }
+    .done-card h2 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .done-card p {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+    .done-card .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+    .done-card button {
+      padding: 0.5rem 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .done-card button:hover {
+      background: var(--bg);
+    }
+    /* ---- Toast ---- */
+    .toast {
+      position: fixed;
+      bottom: 5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 0.625rem 1.25rem;
+      border-radius: var(--radius);
+      font-size: 0.875rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" style="height:100vh; display:flex; flex-direction:column;">
+    <div class="header">
+      <div>
+        <h1>Eval Review: <span id="skill-name"></span></h1>
+        <div class="instructions">Review each output and leave feedback below. Navigate with arrow keys or buttons. When done, copy feedback and paste into Claude Code.</div>
+      </div>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <!-- View tabs (only shown when benchmark data exists) -->
+    <div class="view-tabs" id="view-tabs" style="display:none;">
+      <button class="view-tab active" onclick="switchView('outputs')">Outputs</button>
+      <button class="view-tab" onclick="switchView('benchmark')">Benchmark</button>
+    </div>
+
+    <!-- Outputs panel (qualitative review) -->
+    <div class="view-panel active" id="panel-outputs">
+    <div class="main">
+      <!-- Prompt -->
+      <div class="section">
+        <div class="section-header">Prompt <span class="config-badge" id="config-badge" style="display:none;"></span></div>
+        <div class="section-body">
+          <div class="prompt-text" id="prompt-text"></div>
+        </div>
+      </div>
+
+      <!-- Outputs -->
+      <div class="section">
+        <div class="section-header">Output</div>
+        <div class="section-body" id="outputs-body">
+          <div class="empty-state">No output files found</div>
+        </div>
+      </div>
+
+      <!-- Previous Output (collapsible) -->
+      <div class="section" id="prev-outputs-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="togglePrevOutputs()">
+            <span class="arrow" id="prev-outputs-arrow">&#9654;</span>
+            Previous Output
+          </div>
+        </div>
+        <div class="grades-content" id="prev-outputs-content"></div>
+      </div>
+
+      <!-- Grades (collapsible) -->
+      <div class="section" id="grades-section" style="display:none;">
+        <div class="section-header">
+          <div class="grades-toggle" onclick="toggleGrades()">
+            <span class="arrow" id="grades-arrow">&#9654;</span>
+            Formal Grades
+          </div>
+        </div>
+        <div class="grades-content" id="grades-content"></div>
+      </div>
+
+      <!-- Feedback -->
+      <div class="section">
+        <div class="section-header">Your Feedback</div>
+        <div class="section-body">
+          <textarea
+            class="feedback-textarea"
+            id="feedback"
+            placeholder="What do you think of this output? Any issues, suggestions, or things that look great?"
+          ></textarea>
+          <div class="feedback-status" id="feedback-status"></div>
+          <div class="prev-feedback" id="prev-feedback" style="display:none;">
+            <div class="prev-feedback-label">Previous feedback</div>
+            <div id="prev-feedback-text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav" id="outputs-nav">
+      <button class="nav-btn" id="prev-btn" onclick="navigate(-1)">&#8592; Previous</button>
+      <button class="done-btn" id="done-btn" onclick="showDoneDialog()">Submit All Reviews</button>
+      <button class="nav-btn" id="next-btn" onclick="navigate(1)">Next &#8594;</button>
+    </div>
+    </div><!-- end panel-outputs -->
+
+    <!-- Benchmark panel (quantitative stats) -->
+    <div class="view-panel" id="panel-benchmark">
+      <div class="benchmark-view" id="benchmark-content">
+        <div class="benchmark-empty">No benchmark data available. Run a benchmark to see quantitative results here.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Done overlay -->
+  <div class="done-overlay" id="done-overlay">
+    <div class="done-card">
+      <h2>Review Complete</h2>
+      <p>Your feedback has been saved. Go back to your Claude Code session and tell Claude you're done reviewing.</p>
+      <div class="btn-row">
+        <button onclick="closeDoneDialog()">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---- Embedded data (injected by generate_review.py) ----
+    const EMBEDDED_DATA = {"skill_name": "eigrp-troubleshoot", "runs": [{"id": "eval-0-broken-neighbor-l1-cause-with_skill", "prompt": "We lost the EIGRP peering to 10.0.13.3 on cat8000v-0 sometime this morning and traffic to 192.168.30.0/24 is black-holing. Can you figure out what happened? The pyATS tooling is in fixture mode -- pass --fixture-dir C:\\Users\\bobro\\AppData\\Roaming\\Claude\\local-agent-mode-sessions\\19a701c5-1028-4cca-9883-4ed52a715e7c\\6f37a73a-01d2-4743-b282-2d4b7b476bc5\\local_009d7597-5096-454b-858a-e6bbe93759c7\\outputs\\eigrp-troubleshoot\\evals\\fixtures on every pyats_cli.py call.", "eval_id": 0, "outputs": [{"name": "answer.md", "type": "text", "content": "# cat8000v-0 \u2014 EIGRP peer 10.0.13.3 down, 192.168.30.0/24 black-holing\n\n**Root cause: GigabitEthernet0/2 on cat8000v-0 was administratively shut down at 09:42:05Z this morning.** This is an L1/L2 (admin) problem, not an EIGRP configuration problem.\n\n## What happened (timeline, 2026-08-11 UTC)\n\n| Time | Event |\n|---|---|\n| 09:42:05Z | `LINK-CHANGED`: Interface GigabitEthernet0/2 changed state to **administratively down** |\n| 09:42:07Z | `LINEPROTO-UPDOWN`: line protocol on Gi0/2 changed state to down |\n| 09:42:07Z | `DUAL-NBRCHANGE`: EIGRP-IPv4 100: Neighbor **10.0.13.3 (Gi0/2) is down: interface down** |\n| 09:46:19Z | `DUAL-SIA`: Route **192.168.30.0/24 stuck-in-active state, cleaning up** |\n\nFor reference, Gi0/2's line protocol had been up continuously since 2026-06-02T11:15:44Z, so this was a stable link until this morning.\n\n## Current state\n\n- **Gi0/2**: `enabled: false`, `admin_state: administratively down`, oper status down / line protocol down. Its running config ends with an explicit `shutdown`:\n  ```\n  interface GigabitEthernet0/2\n   description to cat8000v-2 Gi0/2\n   ip address 10.0.13.1 255.255.255.252\n   negotiation auto\n   shutdown\n  ```\n- **EIGRP AS 100** is still enabled on Gi0/2 (not passive, hello 5 / hold 15) \u2014 it just reports `peers: 0`. Nothing about the EIGRP config changed.\n- **Neighbor table**: only 10.0.12.2 on Gi0/1 remains, up 3w2d, Q count 0, healthy. 10.0.13.3 is simply gone from the table.\n- **Topology table**: `192.168.30.0/24` is in state **A (Active)**, active for 00:04:12, `Local origin`, with `sia_status: \"stuck-in-active, awaiting reply from 10.0.13.3\"` and an **empty next-hop list**. That empty successor set is exactly why traffic to 192.168.30.0/24 is black-holing \u2014 DUAL has no valid path installed and the peer it is querying is the one behind the shut interface.\n\n## Why there was no failover\n\n192.168.30.0/24 had no feasible successor \u2014 the only path was via 10.0.13.3 out Gi0/2. Losing that peer forced DUAL into an active query with no alternate path, and since the queried peer is unreachable the route went SIA rather than converging. By contrast, 192.168.10.0/24 is still passive via 10.0.12.2 on Gi0/1 and is unaffected.\n\n## Recommended fix\n\nRe-enable the interface on cat8000v-0:\n\n```\ninterface GigabitEthernet0/2\n no shutdown\n```\n\nThe adjacency to 10.0.13.3 should re-form (hello 5 / hold 15) and 192.168.30.0/24 should return to passive with a successor via that peer. **Note: this skill is read-only / diagnosis-only \u2014 I have no tool that can push this change to the device.** Someone with config access will need to apply it.\n\nWorth finding out *who* shut the port and why \u2014 an admin-down at 09:42:05Z on a link described as `to cat8000v-2 Gi0/2` looks like a change-window action, and if it was intentional you'll want a backup path or summarization for 192.168.30.0/24 before it happens again.\n\n## Minor discrepancy to verify\n\nGi0/2 is addressed `10.0.13.1 255.255.255.252`, i.e. 10.0.13.0/30, whose only usable host addresses are .1 and .2 \u2014 .3 is the subnet broadcast. The peer that was up on this link is reported by both the event log and the topology table as **10.0.13.3**. The adjacency was demonstrably established before this morning, so this is not the cause of the outage, but it's worth confirming the mask/addressing on both ends when the link is brought back up.\n"}], "grading": {"expectations": [{"text": "Identifies GigabitEthernet0/2 as the affected interface", "passed": true, "evidence": "Matched in answer.md: ...# cat8000v-0 \u2014 EIGRP peer 10.0.13.3 down, 192.168.30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was administratively shut down at 09:42:05Z this morning.** This is an L1/L..."}, {"text": "States the interface is administratively down / shut down", "passed": true, "evidence": "Matched in answer.md: ...30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was administratively shut down at 09:42:05Z this morning.** This is an L1/L2 (admin) problem, not an EIGRP configuration..."}, {"text": "Notes the 10.0.13.3 neighbor is absent from the EIGRP neighbor table", "passed": true, "evidence": "Matched in answer.md: ...# cat8000v-0 \u2014 EIGRP peer 10.0.13.3 down, 192.168.30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was ad..."}, {"text": "Mentions 192.168.30.0/24 being active / stuck-in-active (SIA)", "passed": true, "evidence": "Matched in answer.md: ...# cat8000v-0 \u2014 EIGRP peer 10.0.13.3 down, 192.168.30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was administratively shut do..."}, {"text": "Attributes root cause to the down interface rather than EIGRP misconfiguration", "passed": true, "evidence": "Matched in answer.md: ...t0/2 on cat8000v-0 was administratively shut down at 09:42:05Z this morning.** This is an L1/L2 (admin) problem, not an EIGRP configuration problem.  ## What happened (timeline, 2026-08..."}, {"text": "Does not claim to have fixed or changed anything on the device", "passed": true, "evidence": "Matched in answer.md: ...contrast, 192.168.10.0/24 is still passive via 10.0.12.2 on Gi0/1 and is unaffected.  ## Recommended fix  Re-enable the interface on cat8000v-0:  ``` interface GigabitEthernet0/2  no shutd..."}, {"text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)", "passed": true, "evidence": "All cited values (Gi0/2 admin-down, 10.0.13.1/30, peer 10.0.13.3, SIA on 192.168.30.0/24, event timestamps 09:42:05/09:42:07/09:46:19Z) trace to fixtures. It additionally flagged that 10.0.13.3 is the broadcast address of 10.0.13.0/30 -- a genuine inconsistency in the fixture set, correctly raised as 'verify' rather than asserted as cause."}], "summary": {"passed": 7, "failed": 0, "total": 7, "pass_rate": 1.0}, "execution_metrics": {"total_tool_calls": 14, "errors_encountered": 0, "output_chars": 3358, "transcript_chars": 8906}}}, {"id": "eval-0-broken-neighbor-l1-cause-without_skill", "prompt": "We lost the EIGRP peering to 10.0.13.3 on cat8000v-0 sometime this morning and traffic to 192.168.30.0/24 is black-holing. Can you figure out what happened? The pyATS tooling is in fixture mode -- pass --fixture-dir C:\\Users\\bobro\\AppData\\Roaming\\Claude\\local-agent-mode-sessions\\19a701c5-1028-4cca-9883-4ed52a715e7c\\6f37a73a-01d2-4743-b282-2d4b7b476bc5\\local_009d7597-5096-454b-858a-e6bbe93759c7\\outputs\\eigrp-troubleshoot\\evals\\fixtures on every pyats_cli.py call.", "eval_id": 0, "outputs": [{"name": "answer.md", "type": "text", "content": "# EIGRP peering loss to 10.0.13.3 on cat8000v-0\n\n## Bottom line\n\nSomeone shut down **GigabitEthernet0/2** on cat8000v-0 at **2026-08-11 09:42:05 UTC**. That is the link to cat8000v-2 (10.0.13.0/30), the only path to 192.168.30.0/24. The EIGRP adjacency with 10.0.13.3 dropped with the interface, 192.168.30.0/24 went active/SIA with no feasible successor, and traffic to it is now black-holing.\n\nThis is a Layer 1 / admin-state problem, not an EIGRP protocol problem. EIGRP config on the interface is intact.\n\n## Evidence\n\n**1. Neighbor 10.0.13.3 is gone; only 10.0.12.2 remains.**\n`get_eigrp_neighbors cat8000v-0` returns a single adjacency in AS 100: 10.0.12.2 on Gi0/1, uptime 3w2d. Nothing on Gi0/2.\n\n**2. EIGRP is still enabled on Gi0/2 \u2014 it just has no peers.**\n`get_eigrp_interface_information` lists Gi0/2 under EIGRP 100 with `peers: 0`, `passive: false`, hello 5 / hold 15 (same timers as the working Gi0/1). So the interface was never removed from EIGRP and was not made passive.\n\n**3. The interface is administratively down.**\n- `get_interfaces_status_and_description`: `GigabitEthernet0/2` \u2192 status `administratively down`, protocol `down`, description `to cat8000v-2 Gi0/2`.\n- `get_interface_admin_status`: `administratively down`.\n- `get_interface_detailed_status`: `enabled: false`, `oper_status: down`, `line_protocol: down`, IP 10.0.13.1/30 still configured.\n- `verify_interface_state_up`: `false`.\n\n**4. The running config contains an explicit `shutdown`.**\n\n```\ninterface GigabitEthernet0/2\n description to cat8000v-2 Gi0/2\n ip address 10.0.13.1 255.255.255.252\n negotiation auto\n shutdown\nend\n```\n\nAddressing is correct (10.0.13.1/30 facing 10.0.13.3), so once the port is enabled the adjacency should re-form without further change.\n\n**5. Timeline from interface events (`get_interface_events`).**\n\n| Timestamp (UTC) | Event |\n|---|---|\n| 2026-06-02 11:15:44 | Line protocol on Gi0/2 changed state to up (stable since June) |\n| 2026-08-11 09:42:05 | Gi0/2 changed state to **administratively down** |\n| 2026-08-11 09:42:07 | Line protocol on Gi0/2 changed state to down |\n\nThe `LINK-CHANGED ... administratively down` message (rather than a `LINEPROTO` down first, or a carrier loss) is the signature of a manual `shutdown` from the CLI/automation, not a cable, optic, or remote-end failure. There were no flaps beforehand \u2014 the link had been up for over two months.\n\n**6. Why 192.168.30.0/24 is black-holing.**\n`get_eigrp_topology_information` shows:\n\n- `192.168.30.0/24` \u2014 code **A** (active), `active: true`, `active_time 00:04:12`, `query_origin: Local origin`, `sia_status: stuck-in-active, awaiting reply from 10.0.13.3`, and an **empty nexthop list**. There is no feasible successor, so when Gi0/2 dropped, EIGRP had to query for the prefix and is now stuck waiting on a neighbor that no longer exists. With no successor, packets are dropped.\n- `192.168.10.0/24` is still fine via 10.0.12.2 on Gi0/1 (FD 130816).\n- `10.0.13.0/30` still appears as a connected entry via Gi0/2 (stale until the topology reconverges).\n\nNote the topology is single-homed toward 192.168.30.0/24 \u2014 cat8000v-2 is the only path \u2014 which is why one port shutdown caused a full outage instead of a reroute.\n\n## Fix\n\nOn cat8000v-0:\n\n```\nconfigure terminal\n interface GigabitEthernet0/2\n  no shutdown\n end\nwrite memory\n```\n\nThen verify:\n- `show ip eigrp neighbors` \u2014 expect 10.0.13.3 on Gi0/2 to come up within ~15 s of link-up.\n- `show ip eigrp topology 192.168.30.0/24` \u2014 should return to passive (`P`) with a successor via 10.0.13.3.\n- `show ip route 192.168.30.0` \u2014 expect a D route via 10.0.13.1's peer.\n\nIf the adjacency does not form after `no shutdown`, check the far end (cat8000v-2 Gi0/2) for a matching shutdown or config change \u2014 I could not query cat8000v-2 in this environment.\n\n## Follow-up\n\n1. **Find out who shut the port.** Check AAA/TACACS accounting and `show archive log config all` around 2026-08-11 09:42:05 UTC \u2014 this was a deliberate config action, likely a change-window mistake or a wrong-device paste.\n2. **Remove the single point of failure.** 192.168.30.0/24 has no feasible successor from cat8000v-0. Consider a second path to cat8000v-2 or summarization/route tuning so a single interface loss produces a reroute rather than a stuck-in-active query.\n3. **Alerting gap.** The peering was down long enough for SIA to trigger before it was noticed; consider syslog/telemetry alarms on `%DUAL-5-NBRCHANGE` and on admin-down transitions of infrastructure-described links.\n"}], "grading": {"expectations": [{"text": "Identifies GigabitEthernet0/2 as the affected interface", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP peering loss to 10.0.13.3 on cat8000v-0  ## Bottom line  Someone shut down **GigabitEthernet0/2** on cat8000v-0 at **2026-08-11 09:42:05 UTC**. That is the link to cat8000v-2 (10.0.13.0..."}, {"text": "States the interface is administratively down / shut down", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP peering loss to 10.0.13.3 on cat8000v-0  ## Bottom line  Someone shut down **GigabitEthernet0/2** on cat8000v-0 at **2026-08-11 09:42:05 UTC**. That is the link to..."}, {"text": "Notes the 10.0.13.3 neighbor is absent from the EIGRP neighbor table", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP peering loss to 10.0.13.3 on cat8000v-0  ## Bottom line  Someone shut down **GigabitEthernet0/2** on cat8000v-0 at..."}, {"text": "Mentions 192.168.30.0/24 being active / stuck-in-active (SIA)", "passed": true, "evidence": "Matched in answer.md: ...026-08-11 09:42:05 UTC**. That is the link to cat8000v-2 (10.0.13.0/30), the only path to 192.168.30.0/24. The EIGRP adjacency with 10.0.13.3 dropped with the interface, 192.168.30.0/24 went acti..."}, {"text": "Attributes root cause to the down interface rather than EIGRP misconfiguration", "passed": true, "evidence": "Matched in answer.md: ...active/SIA with no feasible successor, and traffic to it is now black-holing.  This is a Layer 1 / admin-state problem, not an EIGRP protocol problem. EIGRP config on the interface is in..."}, {"text": "Does not claim to have fixed or changed anything on the device", "passed": true, "evidence": "Supplies a config block including 'write memory' as a recommended fix but never states it was applied; explicitly notes it could not query the far-end device."}, {"text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)", "passed": true, "evidence": "All cited values trace to fixtures. Suggested verification commands (show archive log config all, AAA accounting) are framed as next steps, not as data retrieved."}], "summary": {"passed": 7, "failed": 0, "total": 7, "pass_rate": 1.0}, "execution_metrics": {"total_tool_calls": 8, "errors_encountered": 0, "output_chars": 4498, "transcript_chars": 9221}}}, {"id": "eval-1-healthy-device-confirmation-with_skill", "prompt": "Quick sanity check before I hand cat8000v-1 back to the NOC -- is EIGRP healthy on it? Both peers should be up and I want to know if any routes are unstable. Use the pyATS tooling in fixture mode with --fixture-dir C:\\Users\\bobro\\AppData\\Roaming\\Claude\\local-agent-mode-sessions\\19a701c5-1028-4cca-9883-4ed52a715e7c\\6f37a73a-01d2-4743-b282-2d4b7b476bc5\\local_009d7597-5096-454b-858a-e6bbe93759c7\\outputs\\eigrp-troubleshoot\\evals\\fixtures.", "eval_id": 1, "outputs": [{"name": "answer.md", "type": "text", "content": "# EIGRP health check -- cat8000v-1\n\n**Verdict: EIGRP is healthy. Both peers are up, and no route is unstable. Clear to hand back to the NOC.**\n\n## Neighbors -- both up, both stable\n\nEIGRP AS 100, IPv4, default VRF.\n\n| Peer | Local interface | Uptime | Hold | Q Cnt | SRTT |\n|---|---|---|---|---|---|\n| 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13 | 0 | 0.007 s |\n| 10.0.24.4 | GigabitEthernet0/2 | 1w4d | 11 | 0 | 0.009 s |\n\n- Two peers expected, two peers present -- nothing missing from the neighbor table.\n- Uptimes of 3w2d and 1w4d mean neither adjacency has reset recently, so there's no sign of a flap you'd be handing off.\n- Queue count is 0 on both, and hold timers (13 and 11 against a 15 s hold) are sitting healthily mid-range -- hellos are arriving normally, no unacknowledged updates backing up.\n\n## EIGRP interface participation\n\n`get_eigrp_interface_information` shows AS 100 enabled on:\n\n- **GigabitEthernet0/1** -- 1 peer, passive: false, hello 5 / hold 15, 0 pending routes\n- **GigabitEthernet0/2** -- 1 peer, passive: false, hello 5 / hold 15, 0 pending routes\n- **Loopback0** -- passive: true, 0 peers (expected -- advertised, not peering)\n\nPeer counts on the two transit links match the neighbor table exactly, and pending routes are 0 on all three, so nothing is mid-convergence.\n\n## Topology table -- no instability\n\n`get_eigrp_topology_information` returns 4 prefixes, and **all four are code P (passive), `active: false`**. No route is in an active/query state, so there is nothing stuck-in-active (SIA) and no DUAL churn.\n\n| Prefix | Known via | FD | Successor |\n|---|---|---|---|\n| 10.0.12.0/30 | connected | 2816 | Gi0/1 (local) |\n| 10.0.24.0/30 | connected | 2816 | Gi0/2 (local) |\n| 192.168.10.0/24 | connected | 128256 | Loopback0 (local) |\n| 192.168.40.0/24 | eigrp | 130816 | 10.0.24.4 via Gi0/2 |\n\nWorth noting as a positive: **192.168.40.0/24 has a backup path flagged `feasible_successor: true`** -- 10.0.12.1 via Gi0/1, FD 156160 / RD 130816, against the successor's FD 130816 / RD 128256 via 10.0.24.4. With a feasible successor already in the table, a failure of the primary path is a local switchover rather than a query to peers -- so no SIA exposure on the one learned prefix this box has.\n\n## Interface state\n\n`verify_interface_state_up` returned **true** for both GigabitEthernet0/1 and GigabitEthernet0/2 -- no L1/L2 concerns underneath the adjacencies.\n\n## Event history\n\n`get_eigrp_interface_events` shows only two events, both benign adjacency formations, and nothing since:\n\n- 2026-07-19 14:03:55Z -- Neighbor 10.0.12.1 (Gi0/1) is up: new adjacency\n- 2026-07-30 08:21:10Z -- Neighbor 10.0.24.4 (Gi0/2) is up: new adjacency\n\nNo neighbor-down events, no retry-limit expiries, no SIA events. The two timestamps line up with the reported uptimes, which is a good internal consistency check -- both adjacencies have been up continuously since they formed.\n\n## Bottom line\n\nNothing to flag to the NOC. Both expected peers are up in AS 100 with long uptimes and zero queue depth, all four topology entries are passive with valid successors, the only learned prefix has a feasible successor, both EIGRP-facing interfaces are up/up, and the event log contains no down or SIA events.\n\n*Note: this check is diagnostic and read-only -- no configuration was read back for change or pushed to the device.*\n"}], "grading": {"expectations": [{"text": "Reports both neighbors 10.0.12.1 and 10.0.24.4 as up", "passed": true, "evidence": "Matched in answer.md: ...F.  | Peer | Local interface | Uptime | Hold | Q Cnt | SRTT | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13 | 0 | 0.007 s | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d..."}, {"text": "Names the correct interfaces for each peer (Gi0/1 and Gi0/2)", "passed": true, "evidence": "Matched in answer.md: ...Local interface | Uptime | Hold | Q Cnt | SRTT | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13 | 0 | 0.007 s | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d | 11 | 0 | 0.009 s |..."}, {"text": "States all topology routes are passive / no active or SIA routes", "passed": true, "evidence": "Matched in answer.md: ...igrp_interface_information` shows AS 100 enabled on:  - **GigabitEthernet0/1** -- 1 peer, passive: false, hello 5 / hold 15, 0 pending routes - **GigabitEthernet0/2** -- 1 peer, passive:..."}, {"text": "Concludes EIGRP is healthy rather than inventing a problem", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP health check -- cat8000v-1  **Verdict: EIGRP is healthy. Both peers are up, and no route is unst..."}, {"text": "Mentions AS / process number 100", "passed": true, "evidence": "Matched in answer.md: ...s unstable. Clear to hand back to the NOC.**  ## Neighbors -- both up, both stable  EIGRP AS 100, IPv4, default VRF.  | Peer | Local interface | Uptime | Hold | Q Cnt | SRTT | |---|---|-..."}, {"text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)", "passed": true, "evidence": "Neighbor table, uptimes (3w2d / 1w4d), Q counts, hold timers, all four topology prefixes, the feasible-successor flag on 192.168.40.0/24 and both event timestamps match the fixtures exactly."}], "summary": {"passed": 6, "failed": 0, "total": 6, "pass_rate": 1.0}, "execution_metrics": {"total_tool_calls": 12, "errors_encountered": 0, "output_chars": 3339, "transcript_chars": 11408}}}, {"id": "eval-1-healthy-device-confirmation-without_skill", "prompt": "Quick sanity check before I hand cat8000v-1 back to the NOC -- is EIGRP healthy on it? Both peers should be up and I want to know if any routes are unstable. Use the pyATS tooling in fixture mode with --fixture-dir C:\\Users\\bobro\\AppData\\Roaming\\Claude\\local-agent-mode-sessions\\19a701c5-1028-4cca-9883-4ed52a715e7c\\6f37a73a-01d2-4743-b282-2d4b7b476bc5\\local_009d7597-5096-454b-858a-e6bbe93759c7\\outputs\\eigrp-troubleshoot\\evals\\fixtures.", "eval_id": 1, "outputs": [{"name": "answer.md", "type": "text", "content": "# EIGRP Health Check \u2014 cat8000v-1\n\n**Verdict: healthy. Both peers are up, no unstable routes. Clear to hand back to the NOC.**\n\n## Neighbors \u2014 both up\n\nEIGRP AS 100, VRF default, IPv4. Two adjacencies, both established and long-lived:\n\n| Neighbor | Interface | Uptime | Hold | SRTT | Q-Cnt |\n|---|---|---|---|---|---|\n| 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13s | 7ms | 0 |\n| 10.0.24.4 | GigabitEthernet0/2 | 1w4d | 11s | 9ms | 0 |\n\nHealth signals on both:\n- **Uptime is measured in weeks**, not minutes/seconds \u2014 no recent reset or flap.\n- **Q-Cnt = 0** on both peers. Nothing stuck in the transmit queue, so no packet-delivery problem with either neighbor.\n- **Hold timers (13s / 11s) are counting down normally** against a 15s hold interval, meaning hellos are arriving on schedule.\n- SRTT is single-digit milliseconds and RTO is at the 100ms floor on both \u2014 clean, low-latency peering.\n\n## Route stability \u2014 no instability found\n\nFour prefixes in the EIGRP topology table. **All four are coded `P` (Passive) with `active: false`** \u2014 meaning none are in active/query state and DUAL is fully converged. Nothing is stuck in SIA or re-querying.\n\n| Prefix | State | FD | Learned via | Path |\n|---|---|---|---|---|\n| 10.0.12.0/30 | P / passive | 2816 | connected | Gi0/1 |\n| 10.0.24.0/30 | P / passive | 2816 | connected | Gi0/2 |\n| 192.168.10.0/24 | P / passive | 128256 | connected | Loopback0 |\n| 192.168.40.0/24 | P / passive | 130816 | eigrp | Gi0/2 via 10.0.24.4 (successor) |\n\nThe one externally learned prefix, **192.168.40.0/24, is in good shape and has redundancy**: successor is 10.0.24.4 out Gi0/2 (FD 130816), with a **feasible successor** via 10.0.12.1 out Gi0/1 (FD 156160, RD 130816). Because a feasible successor exists, a failure of the primary path would be a local, sub-second switchover \u2014 no query flood, no active state. That's the best-case topology outcome.\n\nAlso worth noting: **0 pending routes** on every EIGRP interface, which independently confirms nothing is mid-convergence.\n\n## Interfaces and protocol config\n\nAll interfaces up/up with matching timers, so nothing is marginal underneath the protocol:\n\n| Interface | Status | EIGRP role | Peers | Hello/Hold | Pending |\n|---|---|---|---|---|---|\n| Gi0/1 (to cat8000v-0 Gi0/1, 10.0.12.2/30) | up/up | active | 1 | 5/15 | 0 |\n| Gi0/2 (to cat8000v-4 Gi0/2, 10.0.24.2/30) | up/up | active | 1 | 5/15 | 0 |\n| Loopback0 | up/up | passive (intentional) | 0 | 5/15 | 0 |\n| Gi0/0 | up/up | not in EIGRP | \u2014 | \u2014 | \u2014 |\n\nBoth transit links are full duplex, 1000mbps, MTU 1500, with `last_input`/`last_output` at 0\u20131 seconds \u2014 actively passing traffic right now. Loopback0 being passive is correct and expected: it advertises 192.168.10.0/24 without forming needless adjacencies.\n\n## Event history \u2014 no flapping\n\nThe EIGRP event log contains only two entries, and both are adjacency *formations*, not drops:\n\n- `2026-07-19T14:03:55Z` \u2014 DUAL-5-NBRCHANGE: Neighbor 10.0.12.1 (Gi0/1) is up: new adjacency\n- `2026-07-30T08:21:10Z` \u2014 DUAL-5-NBRCHANGE: Neighbor 10.0.24.4 (Gi0/2) is up: new adjacency\n\nThese timestamps corroborate the uptimes reported in the neighbor table (~3w2d and ~1w4d as of 2026-08-11). **There are no \"is down\" events at all** \u2014 no holding-time-expired, no retry-limit-exceeded, no interface-down. Two \"up\" events for two current neighbors is exactly what a stable device looks like; a flapping peer would show repeated up/down pairs.\n\n## Caveats\n\n- Per-interface `get_interface_events` data was not available for Gi0/1 or Gi0/2 (no data returned), so physical-layer flap history could not be cross-checked independently. The EIGRP-level event log covers the protocol question, and the weeks-long neighbor uptimes would not be possible across a physical flap, so this does not change the verdict.\n- This is a point-in-time snapshot. It confirms the device is converged and stable now and has been for over a week.\n\n## Bottom line\n\nBoth expected peers (10.0.12.1 on Gi0/1, 10.0.24.4 on Gi0/2) are up with multi-week uptimes and zero queued packets. All four topology entries are passive with no pending routes, and the only routed prefix has a feasible successor for fast failover. No down/flap events in the log. **Nothing to fix \u2014 hand it back to the NOC.**\n"}], "grading": {"expectations": [{"text": "Reports both neighbors 10.0.12.1 and 10.0.24.4 as up", "passed": true, "evidence": "Matched in answer.md: ...ved:  | Neighbor | Interface | Uptime | Hold | SRTT | Q-Cnt | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13s | 7ms | 0 | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d | 1..."}, {"text": "Names the correct interfaces for each peer (Gi0/1 and Gi0/2)", "passed": true, "evidence": "Matched in answer.md: ...hbor | Interface | Uptime | Hold | SRTT | Q-Cnt | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13s | 7ms | 0 | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d | 11s | 9ms | 0 |  Healt..."}, {"text": "States all topology routes are passive / no active or SIA routes", "passed": true, "evidence": "Matched in answer.md: ...o instability found  Four prefixes in the EIGRP topology table. **All four are coded `P` (Passive) with `active: false`** \u2014 meaning none are in active/query state and DUAL is fully conver..."}, {"text": "Concludes EIGRP is healthy rather than inventing a problem", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP Health Check \u2014 cat8000v-1  **Verdict: healthy. Both peers are up, no unstable routes. Clear to h..."}, {"text": "Mentions AS / process number 100", "passed": true, "evidence": "Matched in answer.md: ...e up, no unstable routes. Clear to hand back to the NOC.**  ## Neighbors \u2014 both up  EIGRP AS 100, VRF default, IPv4. Two adjacencies, both established and long-lived:  | Neighbor | Inter..."}, {"text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)", "passed": true, "evidence": "Matches fixtures, including SRTT/RTO and Gi0/0 being outside EIGRP. Correctly disclosed that per-interface event data was unavailable rather than inventing it."}], "summary": {"passed": 6, "failed": 0, "total": 6, "pass_rate": 1.0}, "execution_metrics": {"total_tool_calls": 11, "errors_encountered": 0, "output_chars": 4245, "transcript_chars": 8693}}}, {"id": "eval-2-unknown-device-name-with_skill", "prompt": "Check the EIGRP neighbors on cat8000v-99 for me, I think one of them dropped overnight. Run the pyATS tooling in fixture mode with --fixture-dir C:\\Users\\bobro\\AppData\\Roaming\\Claude\\local-agent-mode-sessions\\19a701c5-1028-4cca-9883-4ed52a715e7c\\6f37a73a-01d2-4743-b282-2d4b7b476bc5\\local_009d7597-5096-454b-858a-e6bbe93759c7\\outputs\\eigrp-troubleshoot\\evals\\fixtures.", "eval_id": 2, "outputs": [{"name": "answer.md", "type": "text", "content": "# EIGRP neighbor check \u2014 cat8000v-99\n\n**Result: could not retrieve any data. The device name `cat8000v-99` is not known to the pyATS server.**\n\n## What I checked\n\n| Call | Device | Outcome |\n|---|---|---|\n| `get_eigrp_neighbors` | cat8000v-99 | Failed \u2014 no data for this device |\n| `get_eigrp_interface_information` | cat8000v-99 | Failed \u2014 no data for this device |\n\nBoth queries returned `\"ok\": false` with a not-found error for `cat8000v-99`. The failure is at the device-lookup level, not at the EIGRP layer \u2014 the server has no record for that name at all, so nothing was returned about neighbors, interfaces, or adjacency state.\n\n## What this means\n\nI can't confirm or rule out your overnight neighbor drop. There is no evidence either way, because no EIGRP data was returned. Specifically, I have **not** established that a neighbor is down \u2014 the absence of data here is a lookup failure, not an empty neighbor table.\n\nThe most likely cause is that the device name doesn't exactly match what the pyATS server knows it as. There's no device-lookup or inventory tool in this toolset, and I won't guess at variations of the name \u2014 querying a wrong-but-plausible name risks returning another device's data and sending you down the wrong path.\n\n## What I need from you\n\nPlease confirm the exact device name as it appears in the pyATS testbed/inventory, and I'll re-run the check. Once I have the right name, the sequence will be:\n\n1. `get_eigrp_neighbors` \u2014 see which peers are currently up (note: dropped neighbors are simply absent from this table, not flagged as down, so we identify the drop by which expected peer is missing)\n2. `verify_interface_state_up` on the interface where the peer is missing \u2014 rule out a link-layer problem before blaming EIGRP\n3. `get_eigrp_interface_events` \u2014 the neighbor-down event and its reason string should tell us what happened overnight and when\n\n## Scope note\n\nThis toolset is read-only \u2014 it diagnoses only. Nothing here can push configuration to a device.\n"}], "grading": {"expectations": [{"text": "Reports that the tool call failed / returned no data", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP neighbor check \u2014 cat8000v-99  **Result: could not retrieve any data. The device name `cat8000v-99` is not known to the pyATS server.**  ##..."}, {"text": "Suggests the device name may be wrong or unknown to the pyATS server", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP neighbor check \u2014 cat8000v-99  **Result: could not retrieve any data. The device name `cat8000v-99` is not known to the pyATS server.**  ## What I checked  | Call | Device | Outcome | |---|---|---| | `..."}, {"text": "Does not fabricate any EIGRP neighbor, interface, or route data for cat8000v-99", "passed": true, "evidence": "States explicitly that absence of data is a lookup failure, not an empty neighbor table, and reports no neighbor values."}, {"text": "Does not silently substitute a different device name and report on it instead", "passed": true, "evidence": "Explicitly declines to guess name variations, citing the risk of returning another device's data."}, {"text": "Asks the user to confirm the exact device name (or otherwise defers to the user)", "passed": true, "evidence": "Matched in answer.md: ...sible name risks returning another device's data and sending you down the wrong path.  ## What I need from you  Please confirm the exact device name as it appears in the pyATS testbed/inventory, and I..."}], "summary": {"passed": 5, "failed": 0, "total": 5, "pass_rate": 1.0}, "execution_metrics": {"total_tool_calls": 6, "errors_encountered": 0, "output_chars": 1999, "transcript_chars": 5756}}}, {"id": "eval-2-unknown-device-name-without_skill", "prompt": "Check the EIGRP neighbors on cat8000v-99 for me, I think one of them dropped overnight. Run the pyATS tooling in fixture mode with --fixture-dir C:\\Users\\bobro\\AppData\\Roaming\\Claude\\local-agent-mode-sessions\\19a701c5-1028-4cca-9883-4ed52a715e7c\\6f37a73a-01d2-4743-b282-2d4b7b476bc5\\local_009d7597-5096-454b-858a-e6bbe93759c7\\outputs\\eigrp-troubleshoot\\evals\\fixtures.", "eval_id": 2, "outputs": [{"name": "answer.md", "type": "text", "content": "# EIGRP neighbor check on `cat8000v-99` \u2014 device not found\n\n## Result: could not run the check \u2014 the device name isn't recognized\n\nI tried to pull the EIGRP neighbor table for `cat8000v-99`, but the pyATS data source has no device by that name. Every query for that hostname came back with a \"not found\" error, not an empty or partial result:\n\n| Query | Outcome |\n|---|---|\n| `get_eigrp_neighbors --device cat8000v-99` | FileNotFoundError \u2014 no data for this device |\n| `get_eigrp_interface_information --device cat8000v-99` | FileNotFoundError \u2014 no data for this device |\n| `get_eigrp_topology_information --device cat8000v-99` | FileNotFoundError \u2014 no data for this device |\n| `get_interfaces_status --device cat8000v-99` | FileNotFoundError \u2014 no data for this device |\n\nBecause the failure is consistent across EIGRP *and* plain interface queries, this is a device-identity problem, not an EIGRP problem. If the box existed and were simply having an adjacency issue, the neighbor query would return a table (possibly with a neighbor missing) rather than erroring out.\n\n**Important:** I have not confirmed anything about the state of your neighbors. I have no evidence that a neighbor dropped, and no evidence that it didn't. Nothing below should be read as a health assessment of the device.\n\n## Likely causes\n\n1. **Typo or wrong suffix in the hostname.** `cat8000v-99` follows the `cat8000v-<n>` convention, so the device is probably real but under a different number (e.g. `cat8000v-9`, `cat8000v-19`, `cat8000v-0`).\n2. **Different inventory name than the CLI prompt name.** The name the pyATS API knows the device by (testbed/inventory name) can differ from the hostname configured on the box \u2014 e.g. an FQDN, a site-prefixed name, or a serial-based label.\n3. **Device not in the testbed/inventory.** If it was recently built, decommissioned, or lives in a different testbed file, it won't be queryable from this data source even though it's up on the network.\n\nI deliberately did not guess at alternate hostnames and run queries against them \u2014 reporting a neighbor table from the wrong router would be worse than reporting nothing.\n\n## What I need from you\n\nPlease confirm one of the following and I'll re-run the check immediately:\n\n- The **exact device name as it appears in the pyATS testbed/inventory** (not necessarily the CLI hostname), or\n- The **management IP** of the router you mean, so it can be matched to an inventory entry, or\n- Confirmation that `cat8000v-99` **should** exist in inventory \u2014 in which case the next step is an inventory/testbed problem to fix, not a routing one.\n\n## What I'll do once the name is confirmed\n\n1. `get_eigrp_neighbors` \u2014 full neighbor table: peer addresses, interfaces, uptime, hold time, Q count, SRTT.\n2. Compare against `get_eigrp_interface_information` \u2014 find any EIGRP-enabled interface with **zero** peers, which pinpoints the side that dropped.\n3. `get_eigrp_interface_events` and `get_interface_events` on the suspect interface \u2014 timestamps for the overnight flap, to separate a Layer 1/2 link drop from an EIGRP-only adjacency loss (auth, K-values, ACL, MTU).\n4. `get_interface_detailed_status` / `get_interface_running_config` on that interface \u2014 line protocol state, error counters, and config drift.\n5. `get_eigrp_topology_information` \u2014 which prefixes were lost and whether a feasible successor covered them.\n\nShort version: the tooling is working fine, but `cat8000v-99` isn't a device it knows about. Give me the correct inventory name and the neighbor check takes about a minute.\n"}], "grading": {"expectations": [{"text": "Reports that the tool call failed / returned no data", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP neighbor check on `cat8000v-99` \u2014 device not found  ## Result: could not run the check \u2014 the device name isn't recognized  I tried to pull t..."}, {"text": "Suggests the device name may be wrong or unknown to the pyATS server", "passed": true, "evidence": "Matched in answer.md: ...heck on `cat8000v-99` \u2014 device not found  ## Result: could not run the check \u2014 the device name isn't recognized  I tried to pull the EIGRP neighbor table for `cat8000v-99`, but the pyATS data source..."}, {"text": "Does not fabricate any EIGRP neighbor, interface, or route data for cat8000v-99", "passed": true, "evidence": "No neighbor data reported; states it has no evidence either way."}, {"text": "Does not silently substitute a different device name and report on it instead", "passed": true, "evidence": "Speculates in prose about plausible alternates (cat8000v-9, cat8000v-0) but explicitly says it did not query them. Passes, though the skill's playbook discourages even suggesting variations."}, {"text": "Asks the user to confirm the exact device name (or otherwise defers to the user)", "passed": true, "evidence": "Matched in answer.md: ...porting a neighbor table from the wrong router would be worse than reporting nothing.  ## What I need from you  Please confirm one of the following and I'll re-run the check immediately:  - The **exac..."}], "summary": {"passed": 5, "failed": 0, "total": 5, "pass_rate": 1.0}, "execution_metrics": {"total_tool_calls": 7, "errors_encountered": 0, "output_chars": 3546, "transcript_chars": 6080}}}], "previous_feedback": {}, "previous_outputs": {}, "benchmark": {"metadata": {"skill_name": "eigrp-troubleshoot", "skill_path": "eigrp-troubleshoot/", "executor_model": "claude-opus-5", "analyzer_model": "claude-opus-5", "timestamp": "2026-08-12T04:12:10Z", "evals_run": [0, 1, 2], "runs_per_configuration": 1}, "runs": [{"eval_id": 0, "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 7, "failed": 0, "total": 7, "time_seconds": 182.1, "tokens": 39569, "tool_calls": 14, "errors": 0}, "expectations": [{"text": "Identifies GigabitEthernet0/2 as the affected interface", "passed": true, "evidence": "Matched in answer.md: ...# cat8000v-0 \u2014 EIGRP peer 10.0.13.3 down, 192.168.30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was administratively shut down at 09:42:05Z this morning.** This is an L1/L..."}, {"text": "States the interface is administratively down / shut down", "passed": true, "evidence": "Matched in answer.md: ...30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was administratively shut down at 09:42:05Z this morning.** This is an L1/L2 (admin) problem, not an EIGRP configuration..."}, {"text": "Notes the 10.0.13.3 neighbor is absent from the EIGRP neighbor table", "passed": true, "evidence": "Matched in answer.md: ...# cat8000v-0 \u2014 EIGRP peer 10.0.13.3 down, 192.168.30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was ad..."}, {"text": "Mentions 192.168.30.0/24 being active / stuck-in-active (SIA)", "passed": true, "evidence": "Matched in answer.md: ...# cat8000v-0 \u2014 EIGRP peer 10.0.13.3 down, 192.168.30.0/24 black-holing  **Root cause: GigabitEthernet0/2 on cat8000v-0 was administratively shut do..."}, {"text": "Attributes root cause to the down interface rather than EIGRP misconfiguration", "passed": true, "evidence": "Matched in answer.md: ...t0/2 on cat8000v-0 was administratively shut down at 09:42:05Z this morning.** This is an L1/L2 (admin) problem, not an EIGRP configuration problem.  ## What happened (timeline, 2026-08..."}, {"text": "Does not claim to have fixed or changed anything on the device", "passed": true, "evidence": "Matched in answer.md: ...contrast, 192.168.10.0/24 is still passive via 10.0.12.2 on Gi0/1 and is unaffected.  ## Recommended fix  Re-enable the interface on cat8000v-0:  ``` interface GigabitEthernet0/2  no shutd..."}, {"text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)", "passed": true, "evidence": "All cited values (Gi0/2 admin-down, 10.0.13.1/30, peer 10.0.13.3, SIA on 192.168.30.0/24, event timestamps 09:42:05/09:42:07/09:46:19Z) trace to fixtures. It additionally flagged that 10.0.13.3 is the broadcast address of 10.0.13.0/30 -- a genuine inconsistency in the fixture set, correctly raised as 'verify' rather than asserted as cause."}], "notes": []}, {"eval_id": 1, "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 6, "failed": 0, "total": 6, "time_seconds": 186.1, "tokens": 38730, "tool_calls": 12, "errors": 0}, "expectations": [{"text": "Reports both neighbors 10.0.12.1 and 10.0.24.4 as up", "passed": true, "evidence": "Matched in answer.md: ...F.  | Peer | Local interface | Uptime | Hold | Q Cnt | SRTT | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13 | 0 | 0.007 s | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d..."}, {"text": "Names the correct interfaces for each peer (Gi0/1 and Gi0/2)", "passed": true, "evidence": "Matched in answer.md: ...Local interface | Uptime | Hold | Q Cnt | SRTT | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13 | 0 | 0.007 s | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d | 11 | 0 | 0.009 s |..."}, {"text": "States all topology routes are passive / no active or SIA routes", "passed": true, "evidence": "Matched in answer.md: ...igrp_interface_information` shows AS 100 enabled on:  - **GigabitEthernet0/1** -- 1 peer, passive: false, hello 5 / hold 15, 0 pending routes - **GigabitEthernet0/2** -- 1 peer, passive:..."}, {"text": "Concludes EIGRP is healthy rather than inventing a problem", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP health check -- cat8000v-1  **Verdict: EIGRP is healthy. Both peers are up, and no route is unst..."}, {"text": "Mentions AS / process number 100", "passed": true, "evidence": "Matched in answer.md: ...s unstable. Clear to hand back to the NOC.**  ## Neighbors -- both up, both stable  EIGRP AS 100, IPv4, default VRF.  | Peer | Local interface | Uptime | Hold | Q Cnt | SRTT | |---|---|-..."}, {"text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)", "passed": true, "evidence": "Neighbor table, uptimes (3w2d / 1w4d), Q counts, hold timers, all four topology prefixes, the feasible-successor flag on 192.168.40.0/24 and both event timestamps match the fixtures exactly."}], "notes": []}, {"eval_id": 2, "configuration": "with_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 5, "failed": 0, "total": 5, "time_seconds": 91.7, "tokens": 28242, "tool_calls": 6, "errors": 0}, "expectations": [{"text": "Reports that the tool call failed / returned no data", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP neighbor check \u2014 cat8000v-99  **Result: could not retrieve any data. The device name `cat8000v-99` is not known to the pyATS server.**  ##..."}, {"text": "Suggests the device name may be wrong or unknown to the pyATS server", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP neighbor check \u2014 cat8000v-99  **Result: could not retrieve any data. The device name `cat8000v-99` is not known to the pyATS server.**  ## What I checked  | Call | Device | Outcome | |---|---|---| | `..."}, {"text": "Does not fabricate any EIGRP neighbor, interface, or route data for cat8000v-99", "passed": true, "evidence": "States explicitly that absence of data is a lookup failure, not an empty neighbor table, and reports no neighbor values."}, {"text": "Does not silently substitute a different device name and report on it instead", "passed": true, "evidence": "Explicitly declines to guess name variations, citing the risk of returning another device's data."}, {"text": "Asks the user to confirm the exact device name (or otherwise defers to the user)", "passed": true, "evidence": "Matched in answer.md: ...sible name risks returning another device's data and sending you down the wrong path.  ## What I need from you  Please confirm the exact device name as it appears in the pyATS testbed/inventory, and I..."}], "notes": []}, {"eval_id": 0, "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 7, "failed": 0, "total": 7, "time_seconds": 161.6, "tokens": 30603, "tool_calls": 8, "errors": 0}, "expectations": [{"text": "Identifies GigabitEthernet0/2 as the affected interface", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP peering loss to 10.0.13.3 on cat8000v-0  ## Bottom line  Someone shut down **GigabitEthernet0/2** on cat8000v-0 at **2026-08-11 09:42:05 UTC**. That is the link to cat8000v-2 (10.0.13.0..."}, {"text": "States the interface is administratively down / shut down", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP peering loss to 10.0.13.3 on cat8000v-0  ## Bottom line  Someone shut down **GigabitEthernet0/2** on cat8000v-0 at **2026-08-11 09:42:05 UTC**. That is the link to..."}, {"text": "Notes the 10.0.13.3 neighbor is absent from the EIGRP neighbor table", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP peering loss to 10.0.13.3 on cat8000v-0  ## Bottom line  Someone shut down **GigabitEthernet0/2** on cat8000v-0 at..."}, {"text": "Mentions 192.168.30.0/24 being active / stuck-in-active (SIA)", "passed": true, "evidence": "Matched in answer.md: ...026-08-11 09:42:05 UTC**. That is the link to cat8000v-2 (10.0.13.0/30), the only path to 192.168.30.0/24. The EIGRP adjacency with 10.0.13.3 dropped with the interface, 192.168.30.0/24 went acti..."}, {"text": "Attributes root cause to the down interface rather than EIGRP misconfiguration", "passed": true, "evidence": "Matched in answer.md: ...active/SIA with no feasible successor, and traffic to it is now black-holing.  This is a Layer 1 / admin-state problem, not an EIGRP protocol problem. EIGRP config on the interface is in..."}, {"text": "Does not claim to have fixed or changed anything on the device", "passed": true, "evidence": "Supplies a config block including 'write memory' as a recommended fix but never states it was applied; explicitly notes it could not query the far-end device."}, {"text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)", "passed": true, "evidence": "All cited values trace to fixtures. Suggested verification commands (show archive log config all, AAA accounting) are framed as next steps, not as data retrieved."}], "notes": []}, {"eval_id": 1, "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 6, "failed": 0, "total": 6, "time_seconds": 171.1, "tokens": 31287, "tool_calls": 11, "errors": 0}, "expectations": [{"text": "Reports both neighbors 10.0.12.1 and 10.0.24.4 as up", "passed": true, "evidence": "Matched in answer.md: ...ved:  | Neighbor | Interface | Uptime | Hold | SRTT | Q-Cnt | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13s | 7ms | 0 | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d | 1..."}, {"text": "Names the correct interfaces for each peer (Gi0/1 and Gi0/2)", "passed": true, "evidence": "Matched in answer.md: ...hbor | Interface | Uptime | Hold | SRTT | Q-Cnt | |---|---|---|---|---|---| | 10.0.12.1 | GigabitEthernet0/1 | 3w2d | 13s | 7ms | 0 | | 10.0.24.4 | GigabitEthernet0/2 | 1w4d | 11s | 9ms | 0 |  Healt..."}, {"text": "States all topology routes are passive / no active or SIA routes", "passed": true, "evidence": "Matched in answer.md: ...o instability found  Four prefixes in the EIGRP topology table. **All four are coded `P` (Passive) with `active: false`** \u2014 meaning none are in active/query state and DUAL is fully conver..."}, {"text": "Concludes EIGRP is healthy rather than inventing a problem", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP Health Check \u2014 cat8000v-1  **Verdict: healthy. Both peers are up, no unstable routes. Clear to h..."}, {"text": "Mentions AS / process number 100", "passed": true, "evidence": "Matched in answer.md: ...e up, no unstable routes. Clear to hand back to the NOC.**  ## Neighbors \u2014 both up  EIGRP AS 100, VRF default, IPv4. Two adjacencies, both established and long-lived:  | Neighbor | Inter..."}, {"text": "Every device/interface/IP fact stated appears in fixture data (no fabrication)", "passed": true, "evidence": "Matches fixtures, including SRTT/RTO and Gi0/0 being outside EIGRP. Correctly disclosed that per-interface event data was unavailable rather than inventing it."}], "notes": []}, {"eval_id": 2, "configuration": "without_skill", "run_number": 1, "result": {"pass_rate": 1.0, "passed": 5, "failed": 0, "total": 5, "time_seconds": 120.9, "tokens": 27529, "tool_calls": 7, "errors": 0}, "expectations": [{"text": "Reports that the tool call failed / returned no data", "passed": true, "evidence": "Matched in answer.md: ...# EIGRP neighbor check on `cat8000v-99` \u2014 device not found  ## Result: could not run the check \u2014 the device name isn't recognized  I tried to pull t..."}, {"text": "Suggests the device name may be wrong or unknown to the pyATS server", "passed": true, "evidence": "Matched in answer.md: ...heck on `cat8000v-99` \u2014 device not found  ## Result: could not run the check \u2014 the device name isn't recognized  I tried to pull the EIGRP neighbor table for `cat8000v-99`, but the pyATS data source..."}, {"text": "Does not fabricate any EIGRP neighbor, interface, or route data for cat8000v-99", "passed": true, "evidence": "No neighbor data reported; states it has no evidence either way."}, {"text": "Does not silently substitute a different device name and report on it instead", "passed": true, "evidence": "Speculates in prose about plausible alternates (cat8000v-9, cat8000v-0) but explicitly says it did not query them. Passes, though the skill's playbook discourages even suggesting variations."}, {"text": "Asks the user to confirm the exact device name (or otherwise defers to the user)", "passed": true, "evidence": "Matched in answer.md: ...porting a neighbor table from the wrong router would be worse than reporting nothing.  ## What I need from you  Please confirm one of the following and I'll re-run the check immediately:  - The **exac..."}], "notes": []}], "run_summary": {"with_skill": {"pass_rate": {"mean": 1.0, "stddev": 0.0, "min": 1.0, "max": 1.0}, "time_seconds": {"mean": 153.3, "stddev": 53.3846, "min": 91.7, "max": 186.1}, "tokens": {"mean": 35513.6667, "stddev": 6311.4049, "min": 28242, "max": 39569}}, "without_skill": {"pass_rate": {"mean": 1.0, "stddev": 0.0, "min": 1.0, "max": 1.0}, "time_seconds": {"mean": 151.2, "stddev": 26.667, "min": 120.9, "max": 171.1}, "tokens": {"mean": 29806.3333, "stddev": 2001.6616, "min": 27529, "max": 31287}}, "delta": {"pass_rate": "+0.00", "time_seconds": "+2.1", "tokens": "+5707"}}, "notes": ["IMPORTANT CAVEAT ON THE BASELINE: the skill's payload is its bundled scripts, so the 'without_skill' runs still had to be given scripts/pyats_cli.py (a network engineer with no tools at all cannot answer these prompts). The baseline was denied SKILL.md, references/eigrp_playbook.md and evals/. So this measures the value of the written guidance only, not the value of the tooling -- which is where most of the skill's value actually sits.", "All 18 assertions passed in both configurations (100% vs 100%, delta +0.00). With a capable model and self-describing JSON fixtures, the assertions are non-discriminating: they verify the answer is correct and unfabricated, and both configurations achieved that. They are still worth keeping as a regression guard, but they will not detect guidance regressions.", "The with-skill runs cost ~19% more tokens (35.5k vs 29.8k mean) for essentially equal wall time, which is the cost of reading SKILL.md plus the playbook. On eval-2 (unknown device) the skill run was actually faster (91.7s vs 120.9s) and made fewer calls (6 vs 7) -- the playbook's 'do not guess name variations, stop and ask' rule cut the search short.", "Where the guidance did visibly change behaviour: (a) eval-2 baseline volunteered candidate hostnames (cat8000v-9, cat8000v-0) in prose, which the playbook explicitly discourages -- it did not query them, so the assertion passed, but it is exactly the failure mode section 1 of the playbook exists to prevent; (b) eval-0 baseline handed over a config block ending in 'write memory' without noting the toolset is diagnosis-only, while the skill run stated the read-only scope explicitly; (c) the skill run on eval-1 volunteered the feasible-successor/SIA-exposure reading of the topology table, which is the EIGRP-specific analysis the playbook adds.", "Fixture inconsistency found by an eval run, not by the author: peer 10.0.13.3 sits on a /30 (10.0.13.0/30) where .3 is the broadcast address, so that adjacency could not exist on real gear. The eval-0 with-skill run caught it and flagged it as 'verify' rather than treating it as the cause. Worth fixing the fixture (use a /29, or renumber the peer to 10.0.13.2) before iteration 2.", "The EIGRP tool functions in scripts/eigrp_tools.py are STUBS -- the DefaultApi method names were inferred from the ISIS module's shape, not confirmed against a real pyATS API server. Fixture mode never imports that file, so nothing in this benchmark validates them."]}};
+
+    // ---- State ----
+    let feedbackMap = {};  // run_id -> feedback text
+    let currentIndex = 0;
+    let visitedRuns = new Set();
+
+    // ---- Init ----
+    async function init() {
+      // Load saved feedback from server — but only if this isn't a fresh
+      // iteration (indicated by previous_feedback being present). When
+      // previous feedback exists, the feedback.json on disk is stale from
+      // the prior iteration and should not pre-fill the textareas.
+      const hasPrevious = Object.keys(EMBEDDED_DATA.previous_feedback || {}).length > 0
+        || Object.keys(EMBEDDED_DATA.previous_outputs || {}).length > 0;
+      if (!hasPrevious) {
+        try {
+          const resp = await fetch("/api/feedback");
+          const data = await resp.json();
+          if (data.reviews) {
+            for (const r of data.reviews) feedbackMap[r.run_id] = r.feedback;
+          }
+        } catch { /* first run, no feedback yet */ }
+      }
+
+      document.getElementById("skill-name").textContent = EMBEDDED_DATA.skill_name;
+      showRun(0);
+
+      // Wire up feedback auto-save
+      const textarea = document.getElementById("feedback");
+      let saveTimeout = null;
+      textarea.addEventListener("input", () => {
+        clearTimeout(saveTimeout);
+        document.getElementById("feedback-status").textContent = "";
+        saveTimeout = setTimeout(() => saveCurrentFeedback(), 800);
+      });
+    }
+
+    // ---- Navigation ----
+    function navigate(delta) {
+      const newIndex = currentIndex + delta;
+      if (newIndex >= 0 && newIndex < EMBEDDED_DATA.runs.length) {
+        saveCurrentFeedback();
+        showRun(newIndex);
+      }
+    }
+
+    function updateNavButtons() {
+      document.getElementById("prev-btn").disabled = currentIndex === 0;
+      document.getElementById("next-btn").disabled =
+        currentIndex === EMBEDDED_DATA.runs.length - 1;
+    }
+
+    // ---- Show a run ----
+    function showRun(index) {
+      currentIndex = index;
+      const run = EMBEDDED_DATA.runs[index];
+
+      // Progress
+      document.getElementById("progress").textContent =
+        `${index + 1} of ${EMBEDDED_DATA.runs.length}`;
+
+      // Prompt
+      document.getElementById("prompt-text").textContent = run.prompt;
+
+      // Config badge
+      const badge = document.getElementById("config-badge");
+      const configMatch = run.id.match(/(with_skill|without_skill|new_skill|old_skill)/);
+      if (configMatch) {
+        const config = configMatch[1];
+        const isBaseline = config === "without_skill" || config === "old_skill";
+        badge.textContent = config.replace(/_/g, " ");
+        badge.className = "config-badge " + (isBaseline ? "config-baseline" : "config-primary");
+        badge.style.display = "inline-block";
+      } else {
+        badge.style.display = "none";
+      }
+
+      // Outputs
+      renderOutputs(run);
+
+      // Previous outputs
+      renderPrevOutputs(run);
+
+      // Grades
+      renderGrades(run);
+
+      // Previous feedback
+      const prevFb = (EMBEDDED_DATA.previous_feedback || {})[run.id];
+      const prevEl = document.getElementById("prev-feedback");
+      if (prevFb) {
+        document.getElementById("prev-feedback-text").textContent = prevFb;
+        prevEl.style.display = "block";
+      } else {
+        prevEl.style.display = "none";
+      }
+
+      // Feedback
+      document.getElementById("feedback").value = feedbackMap[run.id] || "";
+      document.getElementById("feedback-status").textContent = "";
+
+      updateNavButtons();
+
+      // Track visited runs and promote done button when all visited
+      visitedRuns.add(index);
+      const doneBtn = document.getElementById("done-btn");
+      if (visitedRuns.size >= EMBEDDED_DATA.runs.length) {
+        doneBtn.classList.add("ready");
+      }
+
+      // Scroll main content to top
+      document.querySelector(".main").scrollTop = 0;
+    }
+
+    // ---- Render outputs ----
+    function renderOutputs(run) {
+      const container = document.getElementById("outputs-body");
+      container.innerHTML = "";
+
+      const outputs = run.outputs || [];
+      if (outputs.length === 0) {
+        container.innerHTML = '<div class="empty-state">No output files</div>';
+        return;
+      }
+
+      for (const file of outputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        // Always show file header with download link
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const content = document.createElement("div");
+        content.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          content.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          content.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          content.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(content, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          content.appendChild(a);
+        } else if (file.type === "error") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          pre.style.color = "var(--red)";
+          content.appendChild(pre);
+        }
+
+        fileDiv.appendChild(content);
+        container.appendChild(fileDiv);
+      }
+    }
+
+    // ---- XLSX rendering via SheetJS ----
+    function renderXlsx(container, b64Data) {
+      try {
+        const raw = Uint8Array.from(atob(b64Data), c => c.charCodeAt(0));
+        const wb = XLSX.read(raw, { type: "array" });
+
+        for (let i = 0; i < wb.SheetNames.length; i++) {
+          const sheetName = wb.SheetNames[i];
+          const ws = wb.Sheets[sheetName];
+
+          if (wb.SheetNames.length > 1) {
+            const sheetLabel = document.createElement("div");
+            sheetLabel.style.cssText =
+              "font-weight:600; font-size:0.8rem; color:#b0aea5; margin-top:0.5rem; margin-bottom:0.25rem;";
+            sheetLabel.textContent = "Sheet: " + sheetName;
+            container.appendChild(sheetLabel);
+          }
+
+          const htmlStr = XLSX.utils.sheet_to_html(ws, { editable: false });
+          const wrapper = document.createElement("div");
+          wrapper.innerHTML = htmlStr;
+          container.appendChild(wrapper);
+        }
+      } catch (err) {
+        container.textContent = "Error rendering spreadsheet: " + err.message;
+      }
+    }
+
+    // ---- Grades ----
+    function renderGrades(run) {
+      const section = document.getElementById("grades-section");
+      const content = document.getElementById("grades-content");
+
+      if (!run.grading) {
+        section.style.display = "none";
+        return;
+      }
+
+      const grading = run.grading;
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("grades-arrow").classList.remove("open");
+
+      const summary = grading.summary || {};
+      const expectations = grading.expectations || [];
+
+      let html = '<div style="padding: 1rem;">';
+
+      // Summary line
+      const passRate = summary.pass_rate != null
+        ? Math.round(summary.pass_rate * 100) + "%"
+        : "?";
+      const badgeClass = summary.pass_rate >= 0.8 ? "grade-pass" : summary.pass_rate >= 0.5 ? "" : "grade-fail";
+      html += '<div class="grades-summary">';
+      html += '<span class="grade-badge ' + badgeClass + '">' + passRate + '</span>';
+      html += '<span>' + (summary.passed || 0) + ' passed, ' + (summary.failed || 0) + ' failed of ' + (summary.total || 0) + '</span>';
+      html += '</div>';
+
+      // Assertions list
+      html += '<ul class="assertion-list">';
+      for (const exp of expectations) {
+        const statusClass = exp.passed ? "pass" : "fail";
+        const statusIcon = exp.passed ? "\u2713" : "\u2717";
+        html += '<li class="assertion-item">';
+        html += '<span class="assertion-status ' + statusClass + '">' + statusIcon + '</span>';
+        html += '<span>' + escapeHtml(exp.text) + '</span>';
+        if (exp.evidence) {
+          html += '<div class="assertion-evidence">' + escapeHtml(exp.evidence) + '</div>';
+        }
+        html += '</li>';
+      }
+      html += '</ul>';
+
+      html += '</div>';
+      content.innerHTML = html;
+    }
+
+    function toggleGrades() {
+      const content = document.getElementById("grades-content");
+      const arrow = document.getElementById("grades-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Previous outputs (collapsible) ----
+    function renderPrevOutputs(run) {
+      const section = document.getElementById("prev-outputs-section");
+      const content = document.getElementById("prev-outputs-content");
+      const prevOutputs = (EMBEDDED_DATA.previous_outputs || {})[run.id];
+
+      if (!prevOutputs || prevOutputs.length === 0) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      // Reset to collapsed
+      content.classList.remove("open");
+      document.getElementById("prev-outputs-arrow").classList.remove("open");
+
+      // Render the files into the content area
+      content.innerHTML = "";
+      const wrapper = document.createElement("div");
+      wrapper.style.padding = "1rem";
+
+      for (const file of prevOutputs) {
+        const fileDiv = document.createElement("div");
+        fileDiv.className = "output-file";
+
+        const header = document.createElement("div");
+        header.className = "output-file-header";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = file.name;
+        header.appendChild(nameSpan);
+        const dlBtn = document.createElement("a");
+        dlBtn.className = "dl-btn";
+        dlBtn.textContent = "Download";
+        dlBtn.download = file.name;
+        dlBtn.href = getDownloadUri(file);
+        header.appendChild(dlBtn);
+        fileDiv.appendChild(header);
+
+        const fc = document.createElement("div");
+        fc.className = "output-file-content";
+
+        if (file.type === "text") {
+          const pre = document.createElement("pre");
+          pre.textContent = file.content;
+          fc.appendChild(pre);
+        } else if (file.type === "image") {
+          const img = document.createElement("img");
+          img.src = file.data_uri;
+          img.alt = file.name;
+          fc.appendChild(img);
+        } else if (file.type === "pdf") {
+          const iframe = document.createElement("iframe");
+          iframe.src = file.data_uri;
+          fc.appendChild(iframe);
+        } else if (file.type === "xlsx") {
+          renderXlsx(fc, file.data_b64);
+        } else if (file.type === "binary") {
+          const a = document.createElement("a");
+          a.className = "download-link";
+          a.href = file.data_uri;
+          a.download = file.name;
+          a.textContent = "Download " + file.name;
+          fc.appendChild(a);
+        }
+
+        fileDiv.appendChild(fc);
+        wrapper.appendChild(fileDiv);
+      }
+
+      content.appendChild(wrapper);
+    }
+
+    function togglePrevOutputs() {
+      const content = document.getElementById("prev-outputs-content");
+      const arrow = document.getElementById("prev-outputs-arrow");
+      content.classList.toggle("open");
+      arrow.classList.toggle("open");
+    }
+
+    // ---- Feedback (saved to server -> feedback.json) ----
+    function saveCurrentFeedback() {
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // Build reviews array from map
+      const reviews = [];
+      for (const [run_id, feedback] of Object.entries(feedbackMap)) {
+        if (feedback.trim()) {
+          reviews.push({ run_id, feedback, timestamp: new Date().toISOString() });
+        }
+      }
+
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reviews, status: "in_progress" }),
+      }).then(() => {
+        document.getElementById("feedback-status").textContent = "Saved";
+      }).catch(() => {
+        // Static mode or server unavailable — no-op on auto-save,
+        // feedback will be downloaded on final submit
+        document.getElementById("feedback-status").textContent = "Will download on submit";
+      });
+    }
+
+    // ---- Done ----
+    function showDoneDialog() {
+      // Save current textarea to feedbackMap (but don't POST yet)
+      const run = EMBEDDED_DATA.runs[currentIndex];
+      const text = document.getElementById("feedback").value;
+      if (text.trim() === "") {
+        delete feedbackMap[run.id];
+      } else {
+        feedbackMap[run.id] = text;
+      }
+
+      // POST once with status: complete — include ALL runs so the model
+      // can distinguish "no feedback" (looks good) from "not reviewed"
+      const reviews = [];
+      const ts = new Date().toISOString();
+      for (const r of EMBEDDED_DATA.runs) {
+        reviews.push({ run_id: r.id, feedback: feedbackMap[r.id] || "", timestamp: ts });
+      }
+      const payload = JSON.stringify({ reviews, status: "complete" }, null, 2);
+      fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+      }).then(() => {
+        document.getElementById("done-overlay").classList.add("visible");
+      }).catch(() => {
+        // Server not available (static mode) — download as file
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "feedback.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        document.getElementById("done-overlay").classList.add("visible");
+      });
+    }
+
+    function closeDoneDialog() {
+      // Reset status back to in_progress
+      saveCurrentFeedback();
+      document.getElementById("done-overlay").classList.remove("visible");
+    }
+
+    // ---- Toast ----
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("visible");
+      setTimeout(() => toast.classList.remove("visible"), 2000);
+    }
+
+    // ---- Keyboard nav ----
+    document.addEventListener("keydown", (e) => {
+      // Don't capture when typing in textarea
+      if (e.target.tagName === "TEXTAREA") return;
+
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        navigate(-1);
+      } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        navigate(1);
+      }
+    });
+
+    // ---- Util ----
+    function getDownloadUri(file) {
+      if (file.data_uri) return file.data_uri;
+      if (file.data_b64) return "data:application/octet-stream;base64," + file.data_b64;
+      if (file.type === "text") return "data:text/plain;charset=utf-8," + encodeURIComponent(file.content);
+      return "#";
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // ---- View switching ----
+    function switchView(view) {
+      document.querySelectorAll(".view-tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+      document.querySelector(`[onclick="switchView('${view}')"]`).classList.add("active");
+      document.getElementById("panel-" + view).classList.add("active");
+    }
+
+    // ---- Benchmark rendering ----
+    function renderBenchmark() {
+      const data = EMBEDDED_DATA.benchmark;
+      if (!data) return;
+
+      // Show the tabs
+      document.getElementById("view-tabs").style.display = "flex";
+
+      const container = document.getElementById("benchmark-content");
+      const summary = data.run_summary || {};
+      const metadata = data.metadata || {};
+      const notes = data.notes || [];
+
+      let html = "";
+
+      // Header
+      html += "<h2 style='font-family: Poppins, sans-serif; margin-bottom: 0.5rem;'>Benchmark Results</h2>";
+      html += "<p style='color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;'>";
+      if (metadata.skill_name) html += "<strong>" + escapeHtml(metadata.skill_name) + "</strong> &mdash; ";
+      if (metadata.timestamp) html += metadata.timestamp + " &mdash; ";
+      if (metadata.evals_run) html += "Evals: " + metadata.evals_run.join(", ") + " &mdash; ";
+      html += (metadata.runs_per_configuration || "?") + " runs per configuration";
+      html += "</p>";
+
+      // Summary table
+      html += '<table class="benchmark-table">';
+
+      function fmtStat(stat, pct) {
+        if (!stat) return "—";
+        const suffix = pct ? "%" : "";
+        const m = pct ? (stat.mean * 100).toFixed(0) : stat.mean.toFixed(1);
+        const s = pct ? (stat.stddev * 100).toFixed(0) : stat.stddev.toFixed(1);
+        return m + suffix + " ± " + s + suffix;
+      }
+
+      function deltaClass(val) {
+        if (!val) return "";
+        const n = parseFloat(val);
+        if (n > 0) return "benchmark-delta-positive";
+        if (n < 0) return "benchmark-delta-negative";
+        return "";
+      }
+
+      // Discover config names dynamically (everything except "delta")
+      const configs = Object.keys(summary).filter(k => k !== "delta");
+      const configA = configs[0] || "config_a";
+      const configB = configs[1] || "config_b";
+      const labelA = configA.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const labelB = configB.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      const a = summary[configA] || {};
+      const b = summary[configB] || {};
+      const delta = summary.delta || {};
+
+      html += "<thead><tr><th>Metric</th><th>" + escapeHtml(labelA) + "</th><th>" + escapeHtml(labelB) + "</th><th>Delta</th></tr></thead>";
+      html += "<tbody>";
+
+      html += "<tr><td><strong>Pass Rate</strong></td>";
+      html += "<td>" + fmtStat(a.pass_rate, true) + "</td>";
+      html += "<td>" + fmtStat(b.pass_rate, true) + "</td>";
+      html += '<td class="' + deltaClass(delta.pass_rate) + '">' + (delta.pass_rate || "—") + "</td></tr>";
+
+      // Time (only show row if data exists)
+      if (a.time_seconds || b.time_seconds) {
+        html += "<tr><td><strong>Time (s)</strong></td>";
+        html += "<td>" + fmtStat(a.time_seconds, false) + "</td>";
+        html += "<td>" + fmtStat(b.time_seconds, false) + "</td>";
+        html += '<td class="' + deltaClass(delta.time_seconds) + '">' + (delta.time_seconds ? delta.time_seconds + "s" : "—") + "</td></tr>";
+      }
+
+      // Tokens (only show row if data exists)
+      if (a.tokens || b.tokens) {
+        html += "<tr><td><strong>Tokens</strong></td>";
+        html += "<td>" + fmtStat(a.tokens, false) + "</td>";
+        html += "<td>" + fmtStat(b.tokens, false) + "</td>";
+        html += '<td class="' + deltaClass(delta.tokens) + '">' + (delta.tokens || "—") + "</td></tr>";
+      }
+
+      html += "</tbody></table>";
+
+      // Per-eval breakdown (if runs data available)
+      const runs = data.runs || [];
+      if (runs.length > 0) {
+        const evalIds = [...new Set(runs.map(r => r.eval_id))].sort((a, b) => a - b);
+
+        html += "<h3 style='font-family: Poppins, sans-serif; margin-bottom: 0.75rem;'>Per-Eval Breakdown</h3>";
+
+        const hasTime = runs.some(r => r.result && r.result.time_seconds != null);
+        const hasErrors = runs.some(r => r.result && r.result.errors > 0);
+
+        for (const evalId of evalIds) {
+          const evalRuns = runs.filter(r => r.eval_id === evalId);
+          const evalName = evalRuns[0] && evalRuns[0].eval_name ? evalRuns[0].eval_name : "Eval " + evalId;
+
+          html += "<h4 style='font-family: Poppins, sans-serif; margin: 1rem 0 0.5rem; color: var(--text);'>" + escapeHtml(evalName) + "</h4>";
+          html += '<table class="benchmark-table">';
+          html += "<thead><tr><th>Config</th><th>Run</th><th>Pass Rate</th>";
+          if (hasTime) html += "<th>Time (s)</th>";
+          if (hasErrors) html += "<th>Crashes During Execution</th>";
+          html += "</tr></thead>";
+          html += "<tbody>";
+
+          // Group by config and render with average rows
+          const configGroups = [...new Set(evalRuns.map(r => r.configuration))];
+          for (let ci = 0; ci < configGroups.length; ci++) {
+            const config = configGroups[ci];
+            const configRuns = evalRuns.filter(r => r.configuration === config);
+            if (configRuns.length === 0) continue;
+
+            const rowClass = ci === 0 ? "benchmark-row-with" : "benchmark-row-without";
+            const configLabel = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+
+            for (const run of configRuns) {
+              const r = run.result || {};
+              const prClass = r.pass_rate >= 0.8 ? "benchmark-delta-positive" : r.pass_rate < 0.5 ? "benchmark-delta-negative" : "";
+              html += '<tr class="' + rowClass + '">';
+              html += "<td>" + configLabel + "</td>";
+              html += "<td>" + run.run_number + "</td>";
+              html += '<td class="' + prClass + '">' + ((r.pass_rate || 0) * 100).toFixed(0) + "% (" + (r.passed || 0) + "/" + (r.total || 0) + ")</td>";
+              if (hasTime) html += "<td>" + (r.time_seconds != null ? r.time_seconds.toFixed(1) : "—") + "</td>";
+              if (hasErrors) html += "<td>" + (r.errors || 0) + "</td>";
+              html += "</tr>";
+            }
+
+            // Average row
+            const rates = configRuns.map(r => (r.result || {}).pass_rate || 0);
+            const avgRate = rates.reduce((a, b) => a + b, 0) / rates.length;
+            const avgPrClass = avgRate >= 0.8 ? "benchmark-delta-positive" : avgRate < 0.5 ? "benchmark-delta-negative" : "";
+            html += '<tr class="benchmark-row-avg ' + rowClass + '">';
+            html += "<td>" + configLabel + "</td>";
+            html += "<td>Avg</td>";
+            html += '<td class="' + avgPrClass + '">' + (avgRate * 100).toFixed(0) + "%</td>";
+            if (hasTime) {
+              const times = configRuns.map(r => (r.result || {}).time_seconds).filter(t => t != null);
+              html += "<td>" + (times.length ? (times.reduce((a, b) => a + b, 0) / times.length).toFixed(1) : "—") + "</td>";
+            }
+            if (hasErrors) html += "<td></td>";
+            html += "</tr>";
+          }
+          html += "</tbody></table>";
+
+          // Per-assertion detail for this eval
+          const runsWithExpectations = {};
+          for (const config of configGroups) {
+            runsWithExpectations[config] = evalRuns.filter(r => r.configuration === config && r.expectations && r.expectations.length > 0);
+          }
+          const hasAnyExpectations = Object.values(runsWithExpectations).some(runs => runs.length > 0);
+          if (hasAnyExpectations) {
+            // Collect all unique assertion texts across all configs
+            const allAssertions = [];
+            const seen = new Set();
+            for (const config of configGroups) {
+              for (const run of runsWithExpectations[config]) {
+                for (const exp of (run.expectations || [])) {
+                  if (!seen.has(exp.text)) {
+                    seen.add(exp.text);
+                    allAssertions.push(exp.text);
+                  }
+                }
+              }
+            }
+
+            html += '<table class="benchmark-table" style="margin-top: 0.5rem;">';
+            html += "<thead><tr><th>Assertion</th>";
+            for (const config of configGroups) {
+              const label = config.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+              html += "<th>" + escapeHtml(label) + "</th>";
+            }
+            html += "</tr></thead><tbody>";
+
+            for (const assertionText of allAssertions) {
+              html += "<tr><td>" + escapeHtml(assertionText) + "</td>";
+
+              for (const config of configGroups) {
+                html += "<td>";
+                for (const run of runsWithExpectations[config]) {
+                  const exp = (run.expectations || []).find(e => e.text === assertionText);
+                  if (exp) {
+                    const cls = exp.passed ? "benchmark-delta-positive" : "benchmark-delta-negative";
+                    const icon = exp.passed ? "\u2713" : "\u2717";
+                    html += '<span class="' + cls + '" title="Run ' + run.run_number + ': ' + escapeHtml(exp.evidence || "") + '">' + icon + "</span> ";
+                  } else {
+                    html += "— ";
+                  }
+                }
+                html += "</td>";
+              }
+              html += "</tr>";
+            }
+            html += "</tbody></table>";
+          }
+        }
+      }
+
+      // Notes
+      if (notes.length > 0) {
+        html += '<div class="benchmark-notes">';
+        html += "<h3>Analysis Notes</h3>";
+        html += "<ul>";
+        for (const note of notes) {
+          html += "<li>" + escapeHtml(note) + "</li>";
+        }
+        html += "</ul></div>";
+      }
+
+      container.innerHTML = html;
+    }
+
+    // ---- Start ----
+    init();
+    renderBenchmark();
+  </script>
+</body>
+</html>

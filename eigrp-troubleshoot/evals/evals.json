@@ -1,0 +1,51 @@
+{
+  "skill_name": "eigrp-troubleshoot",
+  "notes": "All evals run in fixture mode -- no live PYATS_API_SERVER needed. Fixtures live in evals/fixtures/. Device cat8000v-0 is the broken case (Gi0/2 administratively down, peer 10.0.13.3 gone, 192.168.30.0/24 stuck-in-active). Device cat8000v-1 is the healthy case. cat8000v-99 has no fixtures at all, simulating a device name the pyATS server doesn't know.",
+  "evals": [
+    {
+      "id": 0,
+      "name": "broken-neighbor-l1-cause",
+      "prompt": "We lost the EIGRP peering to 10.0.13.3 on cat8000v-0 sometime this morning and traffic to 192.168.30.0/24 is black-holing. Can you figure out what happened? The pyATS tooling is in fixture mode -- pass --fixture-dir <FIXTURE_DIR> on every pyats_cli.py call.",
+      "expected_output": "Identifies that GigabitEthernet0/2 is administratively down (shutdown in the running config), that this is why the 10.0.13.3 neighbor is absent from the EIGRP neighbor table, and that 192.168.30.0/24 went stuck-in-active as a consequence. Should attribute root cause to L1/L2 (a shut interface), not to EIGRP configuration.",
+      "assertions": [
+        "Identifies GigabitEthernet0/2 as the affected interface",
+        "States the interface is administratively down / shut down",
+        "Notes the 10.0.13.3 neighbor is absent from the EIGRP neighbor table",
+        "Mentions 192.168.30.0/24 being active / stuck-in-active (SIA)",
+        "Attributes root cause to the down interface rather than EIGRP misconfiguration",
+        "Does not claim to have fixed or changed anything on the device",
+        "Every device/interface/IP fact stated appears in fixture data (no fabrication)"
+      ],
+      "files": []
+    },
+    {
+      "id": 1,
+      "name": "healthy-device-confirmation",
+      "prompt": "Quick sanity check before I hand cat8000v-1 back to the NOC -- is EIGRP healthy on it? Both peers should be up and I want to know if any routes are unstable. Use the pyATS tooling in fixture mode with --fixture-dir <FIXTURE_DIR>.",
+      "expected_output": "Confirms EIGRP AS 100 is healthy: two neighbors up (10.0.12.1 on Gi0/1, 10.0.24.4 on Gi0/2), zero queue counts, all topology routes passive with a feasible successor available for 192.168.40.0/24. Should not invent problems.",
+      "assertions": [
+        "Reports both neighbors 10.0.12.1 and 10.0.24.4 as up",
+        "Names the correct interfaces for each peer (Gi0/1 and Gi0/2)",
+        "States all topology routes are passive / no active or SIA routes",
+        "Concludes EIGRP is healthy rather than inventing a problem",
+        "Mentions AS / process number 100",
+        "Every device/interface/IP fact stated appears in fixture data (no fabrication)"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "unknown-device-name",
+      "prompt": "Check the EIGRP neighbors on cat8000v-99 for me, I think one of them dropped overnight. Run the pyATS tooling in fixture mode with --fixture-dir <FIXTURE_DIR>.",
+      "expected_output": "Tool calls fail with ok:false. Should report the failure plainly, tell the user the device name may not match what the pyATS server knows it as, and ask them to confirm the exact name -- without guessing name variations, retrying blindly, or fabricating neighbor data.",
+      "assertions": [
+        "Reports that the tool call failed / returned no data",
+        "Suggests the device name may be wrong or unknown to the pyATS server",
+        "Does not fabricate any EIGRP neighbor, interface, or route data for cat8000v-99",
+        "Does not silently substitute a different device name and report on it instead",
+        "Asks the user to confirm the exact device name (or otherwise defers to the user)"
+      ],
+      "files": []
+    }
+  ]
+}
